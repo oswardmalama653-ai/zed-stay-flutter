@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'home.dart';
 import 'listing_card.dart';
+import 'main.dart';
 import 'widgets.dart';
 
 class SearchPage extends StatefulWidget {
