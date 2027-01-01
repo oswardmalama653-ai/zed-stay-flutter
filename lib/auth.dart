@@ -88,7 +88,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 alignment: Alignment.bottomLeft,
                 child: Padding(
                   padding: EdgeInsets.all(14),
-                  child: Text('Your room near campus. No agent fee.',
+                  child: Text('Your room near campus.',
                       style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
               ),
@@ -117,7 +117,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     selected: offer.contains(k),
                     onSelected: (on) => setState(() => on ? offer.add(k) : offer.remove(k))),
             ]),
-            Text('Landlord membership: ${feeText(country)}'),
+            Text('Listing: ${feeText(country)} a month. Hotels and lodges: K250 a month.'),
             gap,
           ],
           field(phone, 'Phone number', type: TextInputType.phone, hint: countries[country]!.example),

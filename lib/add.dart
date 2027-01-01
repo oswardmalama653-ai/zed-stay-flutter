@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'data.dart';
 import 'home.dart';
 import 'main.dart';
+import 'pay.dart';
 import 'widgets.dart';
 
 class AddListing extends StatefulWidget {
@@ -37,6 +38,8 @@ class _AddListingState extends State<AddListing> {
     public = kind != 'Boarding house';
     wa.text = '${widget.me['whatsapp'] ?? ''}';
   }
+
+  bool get business => kind == 'Hotel' || kind == 'Lodge';
 
   Widget section(IconData icon, String title) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 10),
@@ -91,19 +94,21 @@ class _AddListingState extends State<AddListing> {
     if (link.isNotEmpty && !link.startsWith('https://')) return say('The video link must start with https://');
     setState(() => busy = true);
     await guard(() async {
-      await FirebaseFirestore.instance.collection('listings').add({
+      // The numbers are saved apart from the listing, so they can be locked.
+      final db = FirebaseFirestore.instance;
+      final ref = db.collection('listings').doc();
+      final batch = db.batch();
+      batch.set(ref, {
         'name': name.text.trim(),
         'kind': kind,
         'owner': widget.me['id'],
         'owner_name': widget.me['name'],
-        'phone': widget.me['phone'],
         'uni': uni,
         'town': town,
         'country': country,
         'area': area.text.trim(),
         'price': p,
         'per': per,
-        'whatsapp': w,
         'details': details.text.trim(),
         'lat': lat,
         'lng': lng,
@@ -118,11 +123,14 @@ class _AddListingState extends State<AddListing> {
         'approved': false,
         'created': DateTime.now().millisecondsSinceEpoch,
       });
+      batch.set(db.collection('contacts').doc(ref.id),
+          {'owner': widget.me['id'], 'phone': widget.me['phone'], 'whatsapp': w});
+      await batch.commit();
       for (final c in [name, area, price, rooms, details, walk, video, pin]) {
         c.clear();
       }
       photos = [];
-      say('Uploaded. It will show to others after approval.');
+      say('Uploaded. Pay the listing fee; it shows after approval.');
       await widget.onSaved();
     });
     if (mounted) setState(() => busy = false);
@@ -137,8 +145,13 @@ class _AddListingState extends State<AddListing> {
         color: const Color(0xFFFFF0D6),
         child: ListTile(
           leading: const Icon(Icons.payments, color: Colors.deepOrange),
-          title: Text('Landlord membership: ${feeText(country)}'),
-          subtitle: const Text('Payment is not set up in the app yet. Nothing is charged.'),
+          title: Text('Listing: ${feeText(country, business ? businessFee : listingFee)} a month'),
+          subtitle: const Text('It goes live after payment and approval. Tap to pay.'),
+          onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) =>
+                      PayScreen(me: widget.me, kinds: [business ? 'business' : 'listing', 'featured']))),
         ),
       ),
       section(Icons.apartment, 'Your property'),

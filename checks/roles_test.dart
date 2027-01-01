@@ -57,7 +57,7 @@ void main() {
     expect(cityPhotos.values.every((m) => m.length > 3), isTrue);
   });
 
-  test('fee is K100 and about 4.44 US dollars', () {
+  test('listing fee is K100 and about 4.44 US dollars', () {
     expect(feeText('Zambia'), startsWith('K100 (about US\$4.44'));
   });
 }

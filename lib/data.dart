@@ -1,4 +1,3 @@
-const feeZmw = 100; // landlord membership in Zambian kwacha
 const fxDate = '2027-01-01';
 const kinds = ['Boarding house', 'Apartment', 'Lodge', 'Hotel', 'Guest house', 'Hostel'];
 const amenities = ['Water', 'Electricity', 'Security', 'Wi-Fi', 'Self-contained', 'Furnished'];
@@ -61,10 +60,10 @@ String money(num n, String cn) {
   return cur == 'K' ? 'K$s' : '$cur $s';
 }
 
-String feeText(String cn) {
+String feeText(String cn, [int zmw = 100]) {
   final c = countries[cn]!;
-  final usd = feeZmw / countries['Zambia']!.rate;
+  final usd = zmw / countries['Zambia']!.rate;
   final dollars = 'US\$${usd.toStringAsFixed(2)}';
   final local = c.currency == 'K' || c.currency == 'USD' ? '' : ', about ${money(usd * c.rate, cn)}';
-  return 'K$feeZmw (about $dollars$local, rate of $fxDate)';
+  return 'K$zmw (about $dollars$local, rate of $fxDate)';
 }

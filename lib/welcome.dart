@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'art.dart';
 import 'credits.dart';
+import 'pay.dart';
 
 const _slides = [
   (photoUnza, 'Find your room near campus', 'Boarding houses, apartments and lodges in Zambia.'),
-  (photoCbu, 'Talk to the landlord yourself', 'WhatsApp or call. No agent, no agent fee.'),
+  (photoCbu, 'Reach the landlord', '3 contacts free, then K30 a month.'),
   (photoHostel, 'Own a place? Be seen', 'List your rooms and reach students.'),
 ];
 
@@ -52,7 +53,7 @@ class _WelcomeState extends State<WelcomeScreen> {
               file: _slides[i].$1,
               look: i,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 250),
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 290),
                 child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,6 +109,15 @@ class _WelcomeState extends State<WelcomeScreen> {
                     onPressed: () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => const CreditsScreen())),
                     child: const Text('Photo credits', style: TextStyle(fontSize: 12))),
+                TextButton(
+                    style: TextButton.styleFrom(
+                        foregroundColor: Colors.white, visualDensity: VisualDensity.compact),
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                const PayScreen(kinds: ['pass', 'visit', 'listing', 'business', 'featured']))),
+                    child: const Text('See prices')),
               ]),
             ),
           ),
