@@ -8,6 +8,7 @@ import 'contact.dart';
 import 'data.dart';
 import 'home.dart';
 import 'main.dart';
+import 'photos.dart';
 import 'visit.dart';
 import 'widgets.dart';
 
@@ -120,6 +121,12 @@ class ListingCard extends StatelessWidget {
                     icon: const Icon(Icons.directions_walk, size: 18),
                     label: const Text('Visit for me: K$visitFee'),
                     onPressed: () => askVisit(context, l, me)),
+              if (own || pics.isNotEmpty)
+                OutlinedButton.icon(
+                    icon: const Icon(Icons.photo_library, size: 18),
+                    label: Text(own ? 'Add photos' : 'All photos'),
+                    onPressed: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => PhotosScreen(listing: l, own: own)))),
               OutlinedButton.icon(
                   icon: const Icon(Icons.share, size: 18),
                   label: const Text('Share'),
@@ -152,7 +159,7 @@ class ListingCard extends StatelessWidget {
                       final ok = await ask(context, 'Type DELETE to remove this property');
                       if (ok?.toUpperCase() != 'DELETE') return;
                       await guard(() async {
-                        await ref.delete();
+                        await deleteListingAndPhotos(ref);
                         await onChanged();
                       });
                     },

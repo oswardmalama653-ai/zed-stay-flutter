@@ -5,7 +5,7 @@ const _parts = [
     'What we keep',
     'Your name, account type, country, town or university, phone, WhatsApp and email. If you list a property: '
         'its details and photos. If you ask for a room: your first name, WhatsApp number and request. '
-        'If you report a listing: your report. If you ask for a visit: your name, WhatsApp number and note, seen only by ZED STAY. If you pay: your name, WhatsApp number and transaction ID.'
+        'If you report a listing: your report. If you ask for a visit: your name, WhatsApp number and note, seen only by ZED STAY. If you pay: your name, WhatsApp number, how you paid and the transaction reference.'
   ),
   (
     'Who can see it',

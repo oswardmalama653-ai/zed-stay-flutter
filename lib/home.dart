@@ -10,6 +10,8 @@ import 'landing.dart';
 import 'landlord.dart';
 import 'listing_card.dart';
 import 'main.dart';
+import 'money.dart';
+import 'photos.dart';
 import 'pay.dart';
 import 'privacy.dart';
 import 'requests.dart';
@@ -29,7 +31,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0, page = 40, searches = 0;
   Wish? wish;
-  bool more = false;
+  bool more = false, admin = false;
   List<Me> rows = [];
   Set<String> saved = {};
   bool get landlord => widget.me['role'] == 'landlord';
@@ -41,6 +43,17 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() => saved = (p.getStringList('saved') ?? []).toSet());
     });
     load();
+    checkAdmin();
+  }
+
+  /// The owner of ZED STAY has a record in "admins" and may change where money goes.
+  Future<void> checkAdmin() async {
+    try {
+      final d = await FirebaseFirestore.instance.collection('admins').doc('${widget.me['id']}').get();
+      if (d.exists && mounted) setState(() => admin = true);
+    } catch (_) {
+      // not the owner, or offline
+    }
   }
 
   Future<void> load() => guard(() async {
@@ -80,7 +93,11 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final n in ['contacts', 'listings', 'requests', 'visits']) {
         final s = await db.collection(n).where('owner', isEqualTo: user.uid).get();
         for (final d in s.docs) {
-          await d.reference.delete();
+          if (n == 'listings') {
+            await deleteListingAndPhotos(d.reference);
+          } else {
+            await d.reference.delete();
+          }
         }
       }
       await db.collection('profiles').doc(user.uid).delete();
@@ -143,7 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
-            if (v == 'pay') {
+            if (v == 'money') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const MoneyScreen()));
+            } else if (v == 'pay') {
               Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -163,6 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
           itemBuilder: (_) => [
             PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
             const PopupMenuItem(value: 'privacy', child: Text('Privacy and safety')),
+            if (admin) const PopupMenuItem(value: 'money', child: Text('Money settings (owner)')),
             const PopupMenuItem(value: 'pay', child: Text('Prices and payment')),
             const PopupMenuItem(value: 'credits', child: Text('Photo credits')),
             const PopupMenuItem(value: 'out', child: Text('Sign out')),

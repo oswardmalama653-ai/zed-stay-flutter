@@ -8,6 +8,7 @@ import 'data.dart';
 import 'home.dart';
 import 'main.dart';
 import 'pay.dart';
+import 'photos.dart';
 import 'widgets.dart';
 
 class AddListing extends StatefulWidget {
@@ -24,6 +25,7 @@ class _AddListingState extends State<AddListing> {
   final walk = TextEditingController(), video = TextEditingController(), pin = TextEditingController();
   late String country, town, kind;
   String uni = '', per = 'month', gender = '';
+  String progress = '';
   bool unlimited = false, students = true, public = false, busy = false;
   final amen = <String>{};
   List<String> photos = [];
@@ -50,26 +52,21 @@ class _AddListingState extends State<AddListing> {
         ]),
       );
 
+  /// Any number of photos. The first 3 are shown on the card.
+  Future<void> addPhotos(List<XFile> files) async {
+    final next = [...photos];
+    for (final f in files) {
+      next.add(await photoText(f));
+    }
+    if (mounted) setState(() => photos = next);
+  }
+
   Future<void> takePhoto() => guard(() async {
-        if (photos.length >= 3) return say('Remove a photo first. The limit is 3.');
-        final f = await ImagePicker()
-            .pickImage(source: ImageSource.camera, maxWidth: 640, maxHeight: 640, imageQuality: 60);
-        if (f == null) return;
-        final next = [...photos, 'data:image/jpeg;base64,${base64Encode(await f.readAsBytes())}'];
-        if (next.fold<int>(0, (s, p) => s + p.length) > 700000) return say('Those photos are too large.');
-        if (mounted) setState(() => photos = next);
+        final f = await snapPhoto();
+        if (f != null) await addPhotos([f]);
       });
 
-  Future<void> pickPhotos() => guard(() async {
-        // photos are stored inside the listing on the free plan, so keep them small
-        final files = await ImagePicker().pickMultiImage(maxWidth: 640, maxHeight: 640, imageQuality: 60);
-        final out = <String>[];
-        for (final f in files.take(3)) {
-          out.add('data:image/jpeg;base64,${base64Encode(await f.readAsBytes())}');
-        }
-        if (out.fold<int>(0, (s, p) => s + p.length) > 700000) return say('Those photos are too large.');
-        if (mounted) setState(() => photos = out);
-      });
+  Future<void> pickPhotos() => guard(() async => addPhotos(await choosePhotos()));
 
   Future<void> save() async {
     final p = num.tryParse(price.text)?.round() ?? 0;
@@ -92,6 +89,11 @@ class _AddListingState extends State<AddListing> {
     if (w == null) return say('Enter a valid WhatsApp number, for example ${countries[country]!.example}.');
     if (!students && !public) return say('Choose who can see this property.');
     if (link.isNotEmpty && !link.startsWith('https://')) return say('The video link must start with https://');
+    final cover = photos.take(3).toList();
+    if (cover.fold<int>(0, (s, p) => s + p.length) > 700000) {
+      return say('The first 3 photos are too large. Remove one and choose another.');
+    }
+    final extra = photos.skip(3).toList();
     setState(() => busy = true);
     await guard(() async {
       // The numbers are saved apart from the listing, so they can be locked.
@@ -119,18 +121,31 @@ class _AddListingState extends State<AddListing> {
         'walk': int.tryParse(walk.text),
         'amen': amen.toList(),
         'video_url': link.isEmpty ? null : link,
-        'photos': photos,
+        'photos': cover,
         'approved': false,
         'created': DateTime.now().millisecondsSinceEpoch,
       });
       batch.set(db.collection('contacts').doc(ref.id),
           {'owner': widget.me['id'], 'phone': widget.me['phone'], 'whatsapp': w});
       await batch.commit();
+      var failed = 0;
+      for (var i = 0; i < extra.length; i++) {
+        if (mounted) setState(() => progress = 'Uploading photo ${i + 4} of ${photos.length}');
+        try {
+          await ref.collection('photos').add(
+              {'owner': widget.me['id'], 'data': extra[i], 'n': DateTime.now().millisecondsSinceEpoch});
+        } on FirebaseException {
+          failed++;
+        }
+      }
+      progress = '';
       for (final c in [name, area, price, rooms, details, walk, video, pin]) {
         c.clear();
       }
       photos = [];
-      say('Uploaded. Pay the listing fee; it shows after approval.');
+      say(failed == 0
+          ? 'Uploaded. Pay the listing fee; it shows after approval.'
+          : 'Uploaded, but $failed photos failed. Add them again with the Photos button.');
       await widget.onSaved();
     });
     if (mounted) setState(() => busy = false);
@@ -196,7 +211,9 @@ class _AddListingState extends State<AddListing> {
       field(wa, 'WhatsApp number', type: TextInputType.phone),
       field(walk, 'Minutes on foot to campus', type: TextInputType.number),
       field(pin, 'Map pin: latitude, longitude', hint: '-12.80, 28.21'),
-      section(Icons.photo_camera, 'Photos of rooms and buildings (up to 3)'),
+      section(Icons.photo_camera, 'Photos of rooms and buildings'),
+      const Text('Add as many as you like. The first 3 show on your card; all show under "Photos".'),
+      const SizedBox(height: 8),
       if (photos.isNotEmpty) ...[
         SizedBox(
           height: 96,
@@ -234,8 +251,9 @@ class _AddListingState extends State<AddListing> {
       section(Icons.videocam, 'Short video (optional)'),
       const Text('Upload your video to YouTube, TikTok or Facebook, then paste its link here.'),
       const SizedBox(height: 8),
-      field(video, 'Video link (https://)', type: TextInputType.url),
+      field(video, 'Video link, optional (https://)', type: TextInputType.url),
       gap,
+      if (progress.isNotEmpty) Text(progress),
       FilledButton(onPressed: busy ? null : save, child: const Text('Upload property')),
     ]);
   }

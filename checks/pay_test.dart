@@ -28,5 +28,9 @@ void main() {
     expect(find.text('K30'), findsOneWidget);
     await t.scrollUntilVisible(find.text('I have paid'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('transaction ID'), findsWidgets);
+    await t.scrollUntilVisible(find.text('Bank account'), -200, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Bank account'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Bank payment is not set up'), findsOneWidget);
   });
 }
