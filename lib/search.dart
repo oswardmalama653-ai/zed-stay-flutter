@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data.dart';
 import 'home.dart';
+import 'landing.dart';
 import 'listing_card.dart';
 import 'main.dart';
 import 'widgets.dart';
@@ -13,6 +14,7 @@ class SearchPage extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final void Function(String) onSave;
   final VoidCallback? onMore;
+  final Wish? wish;
   const SearchPage(
       {super.key,
       required this.me,
@@ -20,7 +22,8 @@ class SearchPage extends StatefulWidget {
       required this.saved,
       required this.onRefresh,
       required this.onSave,
-      this.onMore});
+      this.onMore,
+      this.wish});
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
@@ -31,6 +34,7 @@ class _SearchPageState extends State<SearchPage> {
   final maxPrice = TextEditingController();
   final must = <String>{};
   bool savedOnly = false;
+  final words = TextEditingController();
 
   @override
   void initState() {
@@ -41,6 +45,15 @@ class _SearchPageState extends State<SearchPage> {
       town = home;
     } else if (widget.me['role'] == 'student') {
       uni = home;
+    }
+    final w = widget.wish;
+    if (w != null) {
+      // A choice made on the home page replaces the profile's town or university.
+      uni = w.uni;
+      town = w.town;
+      kind = w.kind;
+      savedOnly = w.savedOnly;
+      words.text = w.text;
     }
   }
 
@@ -58,6 +71,8 @@ class _SearchPageState extends State<SearchPage> {
     final show = widget.rows
         .where((l) =>
             l['approved'] == true &&
+            words.text.toLowerCase().split(' ').every((q) => has(
+                '${l['name']} ${l['area']} ${l['town']} ${l['uni']} ${l['kind']} ${l['details']}', q)) &&
             (l['country'] ?? 'Zambia') == country &&
             has(l['uni'], uni) &&
             has(l['town'], town) &&
@@ -78,7 +93,8 @@ class _SearchPageState extends State<SearchPage> {
       child: ListView(padding: const EdgeInsets.all(12), children: [
         const Text('Never send money before you have seen the room and met the owner.'),
         gap,
-        ExpansionTile(title: const Text('Search and filters'), initiallyExpanded: true, children: [
+        field(words, 'Search by name, area or word', onChanged: (_) => setState(() {})),
+        ExpansionTile(title: const Text('More filters'), children: [
           const SizedBox(height: 8),
           countryPicker('Country', country, (v) => setState(() {
                 country = v;

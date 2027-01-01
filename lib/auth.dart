@@ -2,13 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'art.dart';
 import 'data.dart';
 import 'main.dart';
 import 'widgets.dart';
 
 class AuthScreen extends StatefulWidget {
   final Future<void> Function() onDone;
-  const AuthScreen({super.key, required this.onDone});
+  final bool startSignIn;
+  const AuthScreen({super.key, required this.onDone, this.startSignIn = false});
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -18,7 +20,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final email = TextEditingController(), password = TextEditingController();
   String country = 'Zambia', role = 'student', home = '';
   final offer = <String>{};
-  bool signIn = false, busy = false;
+  late bool signIn = widget.startSignIn;
+  bool busy = false;
 
   Future<void> run(Future<void> Function() action) async {
     setState(() => busy = true);
@@ -71,7 +74,23 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('ZED STAY')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('Your room near campus. No agent fee.', style: Theme.of(context).textTheme.titleMedium),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: const SizedBox(
+            height: 150,
+            child: Picture(
+              file: photoCbu,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Text('Your room near campus. No agent fee.',
+                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ),
+          ),
+        ),
         gap,
         if (!signIn) ...[
           countryPicker('My country', country, (v) => setState(() {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'add.dart';
+import 'landing.dart';
 import 'listing_card.dart';
 import 'main.dart';
 import 'requests.dart';
@@ -21,7 +22,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int tab = 0, page = 40;
+  int tab = 0, page = 40, searches = 0;
+  Wish? wish;
   bool more = false;
   List<Me> rows = [];
   Set<String> saved = {};
@@ -85,7 +87,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
+      Landing(
+          name: '${widget.me['name']}',
+          student: widget.me['role'] == 'student',
+          onSearch: (w) => setState(() {
+                wish = w;
+                searches++;
+                tab = 1;
+              })),
       SearchPage(
+        key: ValueKey(searches),
+        wish: wish,
         me: widget.me,
         rows: rows,
         saved: saved,
@@ -125,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
+          const NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
           const NavigationDestination(icon: Icon(Icons.search), label: 'Find'),
           if (landlord) const NavigationDestination(icon: Icon(Icons.add_home), label: 'Upload'),
           NavigationDestination(
