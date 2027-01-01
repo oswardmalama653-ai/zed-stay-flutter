@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'data.dart';
 import 'home.dart';
 import 'main.dart';
+import 'visit.dart';
 import 'widgets.dart';
 
 class ListingCard extends StatelessWidget {
@@ -121,6 +122,11 @@ class ListingCard extends StatelessWidget {
                   child: const Text('Map')),
               if (video.startsWith('https://'))
                 OutlinedButton(onPressed: () => open(video), child: const Text('Video')),
+              if (!own && me['role'] != 'landlord')
+                FilledButton.tonalIcon(
+                    icon: const Icon(Icons.directions_walk, size: 18),
+                    label: const Text('Visit for me: K$visitFee'),
+                    onPressed: () => askVisit(context, l, me)),
               OutlinedButton.icon(
                   icon: const Icon(Icons.share, size: 18),
                   label: const Text('Share'),

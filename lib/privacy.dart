@@ -5,7 +5,7 @@ const _parts = [
     'What we keep',
     'Your name, account type, country, town or university, phone, WhatsApp and email. If you list a property: '
         'its details and photos. If you ask for a room: your first name, WhatsApp number and request. '
-        'If you report a listing: your report.'
+        'If you report a listing: your report. If you ask for a visit: your name, WhatsApp number and note, seen only by ZED STAY.'
   ),
   (
     'Who can see it',
@@ -19,7 +19,7 @@ const _parts = [
   ),
   (
     'Deleting your data',
-    'Use "Delete my account" in the menu. It removes your profile, your listings and your room requests. '
+    'Use "Delete my account" in the menu. It removes your profile, your listings, your room requests and your visit requests. '
         'Reports you sent are kept so that problems can be followed up.'
   ),
   (
