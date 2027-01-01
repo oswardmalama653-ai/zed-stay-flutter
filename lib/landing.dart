@@ -15,7 +15,7 @@ const _kinds = [
   ('Lodge', Icons.cabin, brandOrange),
   ('Hotel', Icons.hotel, Color(0xFF8E24AA)),
   ('Guest house', Icons.villa, Color(0xFFD81B60)),
-  ('Hostel', Icons.bunk_bed, Color(0xFF00897B)),
+  ('Hostel', Icons.bed, Color(0xFF00897B)),
 ];
 
 const _campuses = [
