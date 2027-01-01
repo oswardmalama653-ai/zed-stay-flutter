@@ -38,6 +38,25 @@ class _AddListingState extends State<AddListing> {
     wa.text = '${widget.me['whatsapp'] ?? ''}';
   }
 
+  Widget section(IconData icon, String title) => Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 10),
+        child: Row(children: [
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+        ]),
+      );
+
+  Future<void> takePhoto() => guard(() async {
+        if (photos.length >= 3) return say('Remove a photo first. The limit is 3.');
+        final f = await ImagePicker()
+            .pickImage(source: ImageSource.camera, maxWidth: 640, maxHeight: 640, imageQuality: 60);
+        if (f == null) return;
+        final next = [...photos, 'data:image/jpeg;base64,${base64Encode(await f.readAsBytes())}'];
+        if (next.fold<int>(0, (s, p) => s + p.length) > 700000) return say('Those photos are too large.');
+        if (mounted) setState(() => photos = next);
+      });
+
   Future<void> pickPhotos() => guard(() async {
         // photos are stored inside the listing on the free plan, so keep them small
         final files = await ImagePicker().pickMultiImage(maxWidth: 640, maxHeight: 640, imageQuality: 60);
@@ -114,7 +133,15 @@ class _AddListingState extends State<AddListing> {
     final map = towns[country] ?? {};
     final unis = (map[town] ?? map.values.expand((v) => v).toList()).toSet().toList()..sort();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Landlord membership: ${feeText(country)}'),
+      Card(
+        color: const Color(0xFFFFF0D6),
+        child: ListTile(
+          leading: const Icon(Icons.payments, color: Colors.deepOrange),
+          title: Text('Landlord membership: ${feeText(country)}'),
+          subtitle: const Text('Payment is not set up in the app yet. Nothing is charged.'),
+        ),
+      ),
+      section(Icons.apartment, 'Your property'),
       gap,
       field(name, 'Property name', max: 60),
       picker('Type', kind, {for (final k in kinds) k: k}, (v) => setState(() {
@@ -131,6 +158,7 @@ class _AddListingState extends State<AddListing> {
           })),
       chooser(context, 'Nearest university', uni, unis, (v) => setState(() => uni = v)),
       field(area, 'Area', max: 60),
+      section(Icons.sell, 'Price and rooms'),
       field(price, 'Rent (${countries[country]!.currency})', type: TextInputType.number),
       picker('Per', per, const {'month': 'month', 'night': 'night', 'term': 'term'},
           (v) => setState(() => per = v)),
@@ -140,6 +168,7 @@ class _AddListingState extends State<AddListing> {
       field(details, 'Description', max: 300),
       picker('Who it is for', gender, const {'': 'Anyone', 'Female': 'Female', 'Male': 'Male'},
           (v) => setState(() => gender = v)),
+      section(Icons.checklist, 'What it offers'),
       Wrap(spacing: 8, children: [
         for (final a in amenities)
           FilterChip(
@@ -153,12 +182,46 @@ class _AddListingState extends State<AddListing> {
           title: const Text('Everyone else can see it'), value: public, onChanged: (v) => setState(() => public = v!)),
       field(wa, 'WhatsApp number', type: TextInputType.phone),
       field(walk, 'Minutes on foot to campus', type: TextInputType.number),
-      field(video, 'Video link (https://)', type: TextInputType.url),
       field(pin, 'Map pin: latitude, longitude', hint: '-12.80, 28.21'),
-      OutlinedButton.icon(
-          onPressed: pickPhotos,
-          icon: const Icon(Icons.photo),
-          label: Text(photos.isEmpty ? 'Add room photos (up to 3)' : '${photos.length} photos chosen')),
+      section(Icons.photo_camera, 'Photos of rooms and buildings (up to 3)'),
+      if (photos.isNotEmpty) ...[
+        SizedBox(
+          height: 96,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final p in photos)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Stack(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.memory(base64Decode(p.substring(p.indexOf(',') + 1)),
+                        width: 96, height: 96, fit: BoxFit.cover),
+                  ),
+                  Positioned(
+                    right: 0,
+                    child: IconButton.filled(
+                        tooltip: 'Remove photo',
+                        iconSize: 16,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setState(() => photos = [...photos]..remove(p)),
+                        icon: const Icon(Icons.close)),
+                  ),
+                ]),
+              ),
+          ]),
+        ),
+        gap,
+      ],
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton.icon(
+            onPressed: takePhoto, icon: const Icon(Icons.photo_camera), label: const Text('Take a photo')),
+        OutlinedButton.icon(
+            onPressed: pickPhotos, icon: const Icon(Icons.photo_library), label: const Text('From gallery')),
+      ]),
+      section(Icons.videocam, 'Short video (optional)'),
+      const Text('Upload your video to YouTube, TikTok or Facebook, then paste its link here.'),
+      const SizedBox(height: 8),
+      field(video, 'Video link (https://)', type: TextInputType.url),
       gap,
       FilledButton(onPressed: busy ? null : save, child: const Text('Upload property')),
     ]);
