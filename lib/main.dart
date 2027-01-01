@@ -6,8 +6,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'art.dart';
 import 'auth.dart';
 import 'home.dart';
+import 'welcome.dart';
 
 // Public identifiers; access is controlled by the Firestore security rules.
 const firebaseOptions = FirebaseOptions(
@@ -55,13 +57,29 @@ class ZedStayApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF0F3D2E);
+    final round = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     return MaterialApp(
       title: 'ZED STAY',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
-      theme: ThemeData(colorSchemeSeed: green, useMaterial3: true),
-      darkTheme: ThemeData(colorSchemeSeed: green, useMaterial3: true, brightness: Brightness.dark),
+      themeMode: ThemeMode.light,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: brandGreen)
+            .copyWith(primary: brandGreen, secondary: brandOrange),
+        scaffoldBackgroundColor: cream,
+        appBarTheme: const AppBarTheme(
+            backgroundColor: brandGreen,
+            foregroundColor: Colors.white,
+            titleTextStyle: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+        filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+                backgroundColor: brandOrange, shape: round, padding: const EdgeInsets.all(14))),
+        cardTheme: CardThemeData(color: Colors.white, elevation: 3, shape: round),
+        navigationBarTheme: const NavigationBarThemeData(
+            backgroundColor: Colors.white, indicatorColor: Color(0xFFFFD9B3)),
+        inputDecorationTheme: const InputDecorationTheme(filled: true, fillColor: Colors.white),
+      ),
       home: const Gate(),
     );
   }
@@ -77,6 +95,7 @@ class Gate extends StatefulWidget {
 class GateState extends State<Gate> {
   Map<String, dynamic>? profile;
   bool loading = true;
+  bool? wantsSignIn; // null while the welcome screen is showing
 
   @override
   void initState() {
@@ -104,6 +123,7 @@ class GateState extends State<Gate> {
 
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
+    wantsSignIn = null;
     await refresh();
   }
 
@@ -111,8 +131,11 @@ class GateState extends State<Gate> {
   Widget build(BuildContext context) {
     if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final user = FirebaseAuth.instance.currentUser;
+    if (user == null && wantsSignIn == null) {
+      return WelcomeScreen(onStart: (v) => setState(() => wantsSignIn = v));
+    }
     if (user == null || (profile == null && user.emailVerified)) {
-      return AuthScreen(onDone: refresh);
+      return AuthScreen(onDone: refresh, startSignIn: wantsSignIn ?? false);
     }
     if (!user.emailVerified) {
       return VerifyScreen(email: user.email ?? '', onCheck: refresh, onSignOut: signOut);

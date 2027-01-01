@@ -2,13 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'art.dart';
 import 'data.dart';
 import 'main.dart';
 import 'widgets.dart';
 
 class AuthScreen extends StatefulWidget {
   final Future<void> Function() onDone;
-  const AuthScreen({super.key, required this.onDone});
+  final bool startSignIn;
+  const AuthScreen({super.key, required this.onDone, this.startSignIn = false});
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -18,7 +20,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final email = TextEditingController(), password = TextEditingController();
   String country = 'Zambia', role = 'student', home = '';
   final offer = <String>{};
-  bool signIn = false, busy = false;
+  late bool signIn = widget.startSignIn;
+  bool busy = false;
 
   Future<void> run(Future<void> Function() action) async {
     setState(() => busy = true);
@@ -70,8 +73,28 @@ class _AuthScreenState extends State<AuthScreen> {
       ..sort();
     return Scaffold(
       appBar: AppBar(title: const Text('ZED STAY')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('Your room near campus. No agent fee.', style: Theme.of(context).textTheme.titleMedium),
+      body: Picture(
+          file: photoDowntown,
+          look: 1,
+          light: true,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: const SizedBox(
+            height: 150,
+            child: Picture(
+              file: photoCbu,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Text('Your room near campus. No agent fee.',
+                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ),
+          ),
+        ),
         gap,
         if (!signIn) ...[
           countryPicker('My country', country, (v) => setState(() {
@@ -117,7 +140,7 @@ class _AuthScreenState extends State<AuthScreen> {
         gap,
         const Text(
             'We store your name, phone, WhatsApp and email to run your account. You can delete your account and data at any time. Never pay a deposit before you have seen the room.'),
-      ]),
+      ])),
     );
   }
 }
@@ -130,7 +153,10 @@ class VerifyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Confirm your email')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: Picture(
+            file: photoLusaka,
+            light: true,
+            child: ListView(padding: const EdgeInsets.all(16), children: [
           Text('We sent a link to $email. Open it (check spam too), then press the button.'),
           gap,
           FilledButton(
@@ -148,6 +174,6 @@ class VerifyScreen extends StatelessWidget {
                   }),
               child: const Text('Send again')),
           TextButton(onPressed: onSignOut, child: const Text('Sign out')),
-        ]),
+        ])),
       );
 }

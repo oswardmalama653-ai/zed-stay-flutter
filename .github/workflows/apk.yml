@@ -42,6 +42,8 @@ jobs:
       - run: dart run flutter_launcher_icons
       - name: Analyse
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Check the new screens
+        run: flutter test checks/screens_test.dart
       - name: Build
         run: |
           out=build/app/outputs/flutter-apk
