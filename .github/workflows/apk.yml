@@ -38,14 +38,20 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Build
         run: |
-          flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk zed-stay.apk
+          out=build/app/outputs/flutter-apk
+          flutter build apk --release --build-number=${{ github.run_number }}
+          cp $out/app-release.apk zed-stay.apk
+          # Smaller files for one phone type each: quicker and safer to download
+          flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+          cp $out/app-arm64-v8a-release.apk zed-stay-arm64.apk
+          cp $out/app-armeabi-v7a-release.apk zed-stay-arm32.apk
+          for f in zed-stay*.apk; do $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: zed-stay-apk
-          path: zed-stay.apk
+          path: zed-stay*.apk
       - name: Publish download link
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create build-${{ github.run_number }} zed-stay.apk --title "ZED STAY build ${{ github.run_number }}" --notes "Test APK" --latest
+        run: gh release create build-${{ github.run_number }} zed-stay-arm64.apk zed-stay-arm32.apk zed-stay.apk --title "ZED STAY build ${{ github.run_number }}" --notes "Test APK" --latest
