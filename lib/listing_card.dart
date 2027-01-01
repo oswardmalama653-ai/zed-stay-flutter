@@ -84,6 +84,16 @@ class ListingCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (own) Chip(label: Text(l['approved'] == true ? 'Approved' : 'Waiting for approval')),
+            if (l['featured'] == true || l['checked'] == true)
+              Wrap(spacing: 6, children: [
+                if (l['featured'] == true)
+                  const Chip(
+                      avatar: Icon(Icons.star, color: Colors.orange, size: 18), label: Text('Featured')),
+                if (l['checked'] == true)
+                  const Chip(
+                      avatar: Icon(Icons.verified, color: Colors.green, size: 18),
+                      label: Text('Checked by ZED STAY')),
+              ]),
             Text('${l['name']}', style: text.titleLarge),
             Text('${money(l['price'] as num, cn)} / ${l['per']}', style: text.titleMedium),
             Text([l['kind'], l['area'], l['town']].where((x) => x != null && x != '').join(' · ')),
@@ -111,6 +121,10 @@ class ListingCard extends StatelessWidget {
                   child: const Text('Map')),
               if (video.startsWith('https://'))
                 OutlinedButton(onPressed: () => open(video), child: const Text('Video')),
+              OutlinedButton.icon(
+                  icon: const Icon(Icons.share, size: 18),
+                  label: const Text('Share'),
+                  onPressed: () => open('https://wa.me/?text=${Uri.encodeComponent(shareText(l, cn))}')),
               if (!own && onSave != null)
                 IconButton(onPressed: onSave, icon: Icon(saved ? Icons.star : Icons.star_border)),
               if (!own)
@@ -151,4 +165,12 @@ class ListingCard extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// The message a person sends to friends. It carries the app link, so each share invites someone.
+String shareText(Me l, String country) {
+  final place = [l['area'], l['town']].where((x) => x != null && x != '').join(', ');
+  return '${l['name']} in $place: ${money(l['price'] as num, country)} / ${l['per']}. '
+      'Seen on ZED STAY. Get the app: '
+      'https://github.com/oswardmalama653-ai/zed-stay-flutter/releases/latest/download/zed-stay-arm64.apk';
 }
