@@ -32,6 +32,12 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: zedstay-test-keystore-v1
+      - name: Sign with that key
+        run: |
+          k="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          [ -f "$k" ] || keytool -genkeypair -keystore "$k" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo 'android { signingConfigs.getByName("debug") { storeFile = file(System.getenv("HOME") + "/.android/debug.keystore") } }' >> android/app/build.gradle.kts
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - name: Analyse
