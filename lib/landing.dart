@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'art.dart';
+import 'main.dart';
+import 'moving.dart';
+import 'places.dart';
+import 'widgets.dart';
 
 /// What the person asked for on the home page.
 class Wish {
-  final String text, kind, uni, town;
+  final String text, kind, uni, town, country;
   final bool savedOnly;
-  const Wish({this.text = '', this.kind = '', this.uni = '', this.town = '', this.savedOnly = false});
+  const Wish({this.text = '', this.kind = '', this.uni = '', this.town = '', this.country = '', this.savedOnly = false});
 }
 
 const _kinds = [
@@ -18,29 +22,35 @@ const _kinds = [
   ('Hostel', Icons.bed, Color(0xFF00897B)),
 ];
 
-const _campuses = [
-  ('UNZA', 'University of Zambia', photoLusaka),
-  ('CBU', 'Copperbelt University', photoCbu),
-  ('Mulungushi', 'Mulungushi University', photoHostel),
-];
-
-const _towns = [
-  ('Lusaka', photoDowntown),
-  ('Kitwe', photoKitwe),
-  ('Livingstone', photoLivingstone),
-];
-
 class Landing extends StatefulWidget {
-  final String name;
+  final String name, country;
   final bool student;
   final void Function(Wish) onSearch;
-  const Landing({super.key, required this.name, required this.student, required this.onSearch});
+  const Landing(
+      {super.key, required this.name, required this.student, required this.onSearch, this.country = 'Zambia'});
   @override
   State<Landing> createState() => _LandingState();
 }
 
 class _LandingState extends State<Landing> {
   final box = TextEditingController();
+  late String country = cityPhotos.containsKey(widget.country) ? widget.country : 'Zambia';
+  List<String> cities = [], campuses = [];
+
+  @override
+  void initState() {
+    super.initState();
+    shuffle();
+  }
+
+  /// A new random order each time the page opens or the country changes.
+  void shuffle() {
+    cities = cityPhotos[country]!.keys.toList()..shuffle();
+    final all = {...(towns[country] ?? {}).values.expand((v) => v)}.toList()..shuffle();
+    // Zambia: campuses with checked photos lead, then the rest.
+    final known = country == 'Zambia' ? (campusPhotos.keys.toList()..shuffle()) : <String>[];
+    campuses = [...known, ...all.where((u) => !known.contains(u))].take(24).toList();
+  }
 
   @override
   void dispose() {
@@ -48,46 +58,38 @@ class _LandingState extends State<Landing> {
     super.dispose();
   }
 
-  void go() => widget.onSearch(Wish(text: box.text.trim()));
+  void go() => widget.onSearch(Wish(text: box.text.trim(), country: country));
 
   Widget title(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
         child: Text(t, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       );
 
-  Widget row(double height, double width, List<(String, String, Wish)> items) => SizedBox(
-        height: height,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          children: [
-            for (final (i, c) in items.indexed)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: GestureDetector(
-                  onTap: () => widget.onSearch(c.$3),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: SizedBox(
-                      width: width,
-                      child: Picture(
-                        file: c.$2,
-                        look: i + 1,
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(c.$1,
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+  Widget tile(String label, int look, Wish wish, {String? file, String? article}) => GestureDetector(
+        onTap: () => widget.onSearch(wish),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Picture(
+            key: ValueKey(label),
+            file: file,
+            article: article,
+            look: look,
+            width: 500,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Text(label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        shadows: [Shadow(blurRadius: 4)])),
               ),
-          ],
+            ),
+          ),
         ),
       );
 
@@ -98,7 +100,7 @@ class _LandingState extends State<Landing> {
       SizedBox(
         height: 260,
         child: Picture(
-          file: photoLusaka,
+          file: cityPhotos[country]!.values.first,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -144,7 +146,7 @@ class _LandingState extends State<Landing> {
                   borderRadius: BorderRadius.circular(18),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
-                    onTap: () => widget.onSearch(Wish(kind: name)),
+                    onTap: () => widget.onSearch(Wish(kind: name, country: country)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 2),
                       child: Column(children: [
@@ -161,12 +163,44 @@ class _LandingState extends State<Landing> {
             ),
         ]),
       ),
-      if (widget.student) ...[
-        title('Near your campus'),
-        row(150, 200, [for (final c in _campuses) (c.$1, c.$3, Wish(uni: c.$2))]),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+        child: picker(
+            'Country',
+            country,
+            {for (final c in cityPhotos.keys) c: c},
+            (v) => setState(() {
+                  country = v;
+                  shuffle();
+                })),
+      ),
+      if (widget.student && campuses.isNotEmpty) ...[
+        title('Universities in $country'),
+        MovingRow(
+          key: ValueKey('u$country'),
+          height: 170,
+          cardWidth: 230,
+          count: campuses.length,
+          builder: (_, i) {
+            final name = campuses[i];
+            final own = campusPhotos[name];
+            return tile(name, i + 1, Wish(uni: name, country: country),
+                file: own == null ? null : own[i % own.length],
+                // outside Zambia, use the photo from the university's Wikipedia page
+                article: country == 'Zambia' ? null : name);
+          },
+        ),
       ],
-      title('Explore towns'),
-      row(130, 170, [for (final t in _towns) (t.$1, t.$2, Wish(town: t.$1))]),
+      title('Explore cities'),
+      MovingRow(
+        key: ValueKey('c$country'),
+        height: 140,
+        cardWidth: 180,
+        speed: 0.5,
+        count: cities.length,
+        builder: (_, i) => tile(cities[i], i, Wish(town: cities[i], country: country),
+            file: cityPhotos[country]![cities[i]]),
+      ),
       title('Shortcuts'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -174,11 +208,11 @@ class _LandingState extends State<Landing> {
           ActionChip(
               avatar: const Icon(Icons.favorite, color: Colors.red),
               label: const Text('Saved places'),
-              onPressed: () => widget.onSearch(const Wish(savedOnly: true))),
+              onPressed: () => widget.onSearch(Wish(savedOnly: true, country: country))),
           ActionChip(
               avatar: const Icon(Icons.list, color: brandBlue),
               label: const Text('All places'),
-              onPressed: () => widget.onSearch(const Wish())),
+              onPressed: () => widget.onSearch(Wish(country: country))),
         ]),
       ),
       const Padding(

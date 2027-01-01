@@ -1,0 +1,127 @@
+// City photos on Wikimedia Commons (the lead pictures of each city's Wikipedia article).
+const cityPhotos = <String, Map<String, String>>{
+  'Zambia': {
+    'Lusaka': 'Downtown_Lusaka.JPG',
+    'Kitwe': 'Kitwe_cityscape2_-_Flickr.jpg',
+    'Ndola': 'Ndola01.jpg',
+    'Livingstone': 'Livingstone.Zambia.jpg',
+    'Kabwe': 'Downtown_Kabwe_Zambia.jpg',
+    'Chipata': 'Chipata_View.jpg',
+  },
+  'Botswana': {
+    'Gaborone': 'View_from_I-Tower_SE_20200712.jpg',
+    'Francistown': 'The_main_square_in_Francistown_(3297095166).jpg',
+    'Maun': 'MaunAirview1.jpg',
+    'Kasane': 'Kasane_aerial_view_(2019).jpg',
+  },
+  'China': {
+    'Beijing': 'Skyline_of_Beijing_CBD_with_B-5906_approaching_(20211016171955)_(1).jpg',
+    'Shanghai': 'Huangpu_Park_20124-Shanghai_(32208802494).jpg',
+    'Guangzhou': 'Canton_Tower_20241027.jpg',
+    'Shenzhen': 'Commercial_area_of_futian_to_east2020.jpg',
+    'Wuhan': '武汉黄鹤楼俯瞰.jpg',
+    'Chengdu': '雪山下的成都市天际线_Chengdu_skyline_with_snow_capped_mountains.jpg',
+  },
+  'Ghana': {
+    'Accra': 'Acca.jpg',
+    'Kumasi': 'Kronum_Kumasi_2018-11-08_(130246).jpg',
+    'Takoradi': 'Sekondi-Takoradi_Montage.jpg',
+    'Cape Coast': 'Cape_Coast_Montage.jpg',
+    'Tamale': 'Tamale_Teaching_Hospital_5.jpg',
+  },
+  'India': {
+    'Mumbai': 'Mumbai_Bandra-Worli_Sea_Link.jpg',
+    'Delhi': 'Jama_Masjid_2011.jpg',
+    'Bangalore': 'UB_City_towers,_Bangalore_(2025).jpg',
+    'Hyderabad': 'Aerial_view_of_Durgam_cheruvu_and_Hitech_CIty.jpg',
+    'Chennai': 'Chennai_Central.jpg',
+    'Pune': 'Pune_West_skyline_-_March_2017.jpg',
+  },
+  'Kenya': {
+    'Nairobi': 'Nairobi_skyline_from_Gem_Hotel.jpg',
+    'Mombasa': 'Mombasa_Island.jpg',
+    'Kisumu': 'Kisumu_rooftop.jpg',
+    'Nakuru': 'Golden_life_mall,_Nakuru.jpg',
+    'Eldoret': 'City_of_Champions_Monument,_Eldoret.jpg',
+  },
+  'Malawi': {
+    'Lilongwe': 'K.a.r-.clocktower-in-lilongwe.jpg',
+    'Blantyre': 'Blantyre_City.jpg',
+    'Mzuzu': 'MzuzuMalawi.JPG',
+    'Zomba': 'Chancellor_college_zomba.jpg',
+  },
+  'Namibia': {
+    'Windhoek': 'Christ_Church_in_Windhoek,_Namibia.jpg',
+    'Swakopmund': 'Mole,_Jetty_and_Lighthouse_Swakopmund,_Namibia.jpg',
+    'Walvis Bay': 'Walvis_Bay_aerial.jpg',
+    'Lüderitz': 'Lutheran_Church_Luderotz.jpg',
+  },
+  'Nigeria': {
+    'Lagos': 'Lagos-centre-from-executive-lounge-Continental-hotel-2026-IMG_7970.jpg',
+    'Abuja': 'Abuja_heritages_30.jpg',
+    'Ibadan': 'Aerial_view_of_the_National_Museum_of_Unity,_Aleshinloye,_Ibadan_2024-06-02.jpg',
+    'Port Harcourt': 'Pitakwa.jpg',
+    'Enugu': 'Climate_and_weather_in_Nigeria_11.jpg',
+  },
+  'South Africa': {
+    'Johannesburg': 'Johannesburg_skyline_2017.jpg',
+    'Cape Town': 'Camps_bay_(53460319478)_(cropped).jpg',
+    'Durban': 'Durban_from_the_Balcony_(Dennis_Sylvester_Hurd)_1.jpg',
+    'Pretoria': 'Uniegebou.jpg',
+    'Bloemfontein': 'Bloemfontein,_Free_State,_South_Africa_(20349855518).jpg',
+  },
+  'Tanzania': {
+    'Dar es Salaam': 'St_Joseph\'s_Catholic_Cathedral_(34895613805).jpg',
+    'Arusha': 'Arusha_City_view.jpg',
+    'Dodoma': 'Street_in_Viwandani_ward,_Dodoma_City.jpg',
+    'Mwanza': 'Mwanza_Street.jpg',
+    'Zanzibar City': 'Malawi_Rd,_Zanzibar_Town,_Tanzania_-_panoramio.jpg',
+  },
+  'Turkey': {
+    'Istanbul': 'Historical_peninsula_and_modern_skyline_of_Istanbul.jpg',
+    'Ankara': 'Ankara_from_bus_station.jpg',
+    'Izmir': 'Cumhuriyet_Square.jpg',
+    'Antalya': 'Falezlerden_Antalya_Konyaaltı_Plajına_doğru_bir_görünüm.jpg',
+    'Isparta': 'DaglardanIsparta.jpg',
+    'Konya': 'Konyaaltincarsi.jpg',
+  },
+  'Uganda': {
+    'Kampala': 'Urban_Rising,_KAMPALA,_Uganda.jpg',
+    'Entebbe': 'Entebbe_vue_du_ciel.jpg',
+    'Jinja': 'Uganda_Jinja_Streetview.JPG',
+    'Mbarara': 'Mbarara_Round_About(Amahembe_Gente).jpg',
+  },
+  'United Kingdom': {
+    'London': 'London_Skyline_(125508655).jpeg',
+    'Manchester': 'Tower_Blocks_over_Knott_Mill,_geograph_6866152_by_David_Dixon.jpg',
+    'Edinburgh': 'Skyline_of_Edinburgh.jpg',
+    'Birmingham': 'Birmingham_Skyline_from_the_West.jpg',
+    'Glasgow': 'Glasgow_-_aerial_-_2025-04-17_14.jpg',
+    'Liverpool': 'Pier_Head,_Liverpool_-_geograph.org.uk_-_3059094.jpg',
+  },
+  'United States': {
+    'New York City': 'View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu_(cropped).jpg',
+    'Boston': 'Boston_-Massachusetts_State_House_(48718911666).jpg',
+    'Chicago': 'Chicago_River_ferry_b.jpg',
+    'San Francisco': 'Golden_Gate_Bridge_as_seen_from_Battery_East.jpg',
+    'Los Angeles': 'Hollywood_sign_(8485145044).jpg',
+  },
+  'Zimbabwe': {
+    'Harare': 'Crowne_Plaza,_Harare.png',
+    'Bulawayo': 'Bulawayo_CBD.jpg',
+    'Victoria Falls': 'ZW-Victoria-falls-stadt-1.jpg',
+    'Mutare': 'Mutare_aerial.jpg',
+    'Gweru': 'Boggies_clock_Gweru.jpg',
+  },
+};
+
+/// Zambian campuses with photos that were checked by eye.
+const campusPhotos = <String, List<String>>{
+  'University of Zambia': [
+    'University of Zambia Sports Centre and Clinic.jpg',
+    'University of Zambia in 2024 3.jpg',
+    'UNZA BRANCH LIBRARY.jpg',
+  ],
+  'Copperbelt University': ['ZM-Copperbelt-University.JPG'],
+  'Mulungushi University': ['Mulungushi University hostel.jpg', 'Mulungushi University Town Campus.jpg'],
+};

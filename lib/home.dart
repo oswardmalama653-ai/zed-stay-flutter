@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'add.dart';
 import 'art.dart';
+import 'credits.dart';
 import 'landing.dart';
 import 'landlord.dart';
 import 'listing_card.dart';
@@ -111,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
       Landing(
           name: '${widget.me['name']}',
           student: widget.me['role'] == 'student',
+          country: '${widget.me['country']}',
           onSearch: (w) => setState(() {
                 wish = w;
                 searches++;
@@ -139,7 +141,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
-            if (v == 'privacy') {
+            if (v == 'credits') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditsScreen()));
+            } else if (v == 'privacy') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()));
             } else if (v == 'out') {
               widget.onSignOut();
@@ -150,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
           itemBuilder: (_) => [
             PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
             const PopupMenuItem(value: 'privacy', child: Text('Privacy and safety')),
+            const PopupMenuItem(value: 'credits', child: Text('Photo credits')),
             const PopupMenuItem(value: 'out', child: Text('Sign out')),
             const PopupMenuItem(value: 'delete', child: Text('Delete my account')),
           ],
