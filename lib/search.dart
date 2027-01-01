@@ -87,6 +87,11 @@ class _SearchPageState extends State<SearchPage> {
     if (sort == 'walk') {
       show.sort((a, b) => ((a['walk'] ?? 999) as num).compareTo((b['walk'] ?? 999) as num));
     }
+    // Paying landlords come first; the rest keep the chosen order.
+    final ordered = [
+      ...show.where((l) => l['featured'] == true),
+      ...show.where((l) => l['featured'] != true),
+    ];
     final place = [area, uni, town, country].where((s) => s.isNotEmpty).join(', ');
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
@@ -142,7 +147,7 @@ class _SearchPageState extends State<SearchPage> {
         gap,
         if (show.isEmpty)
           const Padding(padding: EdgeInsets.all(16), child: Text('No places match yet. Change a filter.')),
-        for (final l in show)
+        for (final l in ordered)
           ListingCard(
               key: ValueKey(l['id']),
               listing: l,

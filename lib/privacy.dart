@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+
+const _parts = [
+  (
+    'What we keep',
+    'Your name, account type, country, town or university, phone, WhatsApp and email. If you list a property: '
+        'its details and photos. If you ask for a room: your first name, WhatsApp number and request. '
+        'If you report a listing: your report.'
+  ),
+  (
+    'Who can see it',
+    'Signed-in users can see approved listings and the landlord contact details on them. Room requests are '
+        'shown only to landlords that ZED STAY has verified.'
+  ),
+  (
+    'Where it is kept',
+    'In Google Firebase. Pictures of towns and campuses are downloaded from Wikimedia Commons, whose servers '
+        'see your internet address. Saved places stay on your phone.'
+  ),
+  (
+    'Deleting your data',
+    'Use "Delete my account" in the menu. It removes your profile, your listings and your room requests. '
+        'Reports you sent are kept so that problems can be followed up.'
+  ),
+  (
+    'Stay safe',
+    'Never pay a deposit before you have seen the room and met the owner. A "Checked by ZED STAY" badge means '
+        'we looked at the listing; it is not a guarantee. Report anything that looks wrong.'
+  ),
+];
+
+class PrivacyScreen extends StatelessWidget {
+  const PrivacyScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Privacy and safety')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          for (final (title, body) in _parts) ...[
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(body),
+            const SizedBox(height: 16),
+          ],
+        ]),
+      );
+}

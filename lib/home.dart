@@ -8,6 +8,7 @@ import 'art.dart';
 import 'landing.dart';
 import 'listing_card.dart';
 import 'main.dart';
+import 'privacy.dart';
 import 'requests.dart';
 import 'search.dart';
 import 'widgets.dart';
@@ -125,9 +126,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
-          onSelected: (v) => v == 'out' ? widget.onSignOut() : deleteAccount(),
+          onSelected: (v) {
+            if (v == 'privacy') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()));
+            } else if (v == 'out') {
+              widget.onSignOut();
+            } else {
+              deleteAccount();
+            }
+          },
           itemBuilder: (_) => [
             PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
+            const PopupMenuItem(value: 'privacy', child: Text('Privacy and safety')),
             const PopupMenuItem(value: 'out', child: Text('Sign out')),
             const PopupMenuItem(value: 'delete', child: Text('Delete my account')),
           ],
