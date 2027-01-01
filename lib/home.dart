@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'add.dart';
 import 'art.dart';
 import 'landing.dart';
+import 'landlord.dart';
 import 'listing_card.dart';
 import 'main.dart';
 import 'privacy.dart';
@@ -44,17 +45,18 @@ class _HomeScreenState extends State<HomeScreen> {
         final c = FirebaseFirestore.instance.collection('listings');
         var q = c.where('approved', isEqualTo: true);
         if (widget.me['role'] != 'student') q = q.where('vis', arrayContains: 'public');
-        final a = await q.orderBy('created', descending: true).limit(page).get();
+        // Landlords only load their own places: they have no search screen.
+        final a = landlord ? null : await q.orderBy('created', descending: true).limit(page).get();
         final b = await c.where('owner', isEqualTo: widget.me['id']).get();
         final all = <String, Me>{
-          for (final d in [...a.docs, ...b.docs]) d.id: {...d.data(), 'id': d.id}
+          for (final d in [...?a?.docs, ...b.docs]) d.id: {...d.data(), 'id': d.id}
         };
         final list = all.values.toList()
           ..sort((x, y) => ((y['created'] ?? 0) as num).compareTo((x['created'] ?? 0) as num));
         if (mounted) {
           setState(() {
             rows = list;
-            more = a.docs.length >= page;
+            more = (a?.docs.length ?? 0) >= page;
           });
         }
       });
@@ -89,6 +91,23 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
+      if (landlord) ...[
+        LandlordHome(
+            name: '${widget.me['name']}',
+            mine: [...rows.where((l) => l['owner'] == widget.me['id'])],
+            onAdd: () => setState(() => tab = 1),
+            onRefresh: load,
+            card: (l) => ListingCard(
+                key: ValueKey(l['id']), listing: l, me: widget.me, own: true, onChanged: load)),
+        ListView(padding: const EdgeInsets.all(12), children: [
+          AddListing(
+              me: widget.me,
+              onSaved: () async {
+                await load();
+                if (mounted) setState(() => tab = 0);
+              }),
+        ]),
+      ] else ...[
       Landing(
           name: '${widget.me['name']}',
           student: widget.me['role'] == 'student',
@@ -112,14 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }
             : null,
       ),
-      if (landlord)
-        ListView(padding: const EdgeInsets.all(12), children: [
-          AddListing(me: widget.me, onSaved: load),
-          gap,
-          Text('My properties', style: Theme.of(context).textTheme.titleLarge),
-          for (final l in rows.where((l) => l['owner'] == widget.me['id']))
-            ListingCard(listing: l, me: widget.me, own: true, onChanged: load),
-        ]),
+      ],
       RequestsPage(me: widget.me),
     ];
     final index = tab < pages.length ? tab : 0;
@@ -143,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ]),
+      // The two home pages have their own pictures.
       body: index == 0
           ? pages[0]
           : Picture(
@@ -155,9 +168,13 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
-          const NavigationDestination(icon: Icon(Icons.search), label: 'Find'),
-          if (landlord) const NavigationDestination(icon: Icon(Icons.add_home), label: 'Upload'),
+          if (landlord) ...const [
+            NavigationDestination(icon: Icon(Icons.apartment), label: 'My places'),
+            NavigationDestination(icon: Icon(Icons.add_home), label: 'Add property'),
+          ] else ...const [
+            NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.search), label: 'Find'),
+          ],
           NavigationDestination(
               icon: const Icon(Icons.people), label: landlord ? 'People looking' : 'I need a room'),
         ],
