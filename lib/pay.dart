@@ -72,7 +72,7 @@ class _PayScreenState extends State<PayScreen> {
             gap,
             Text('1. Send K${products[kind]!.$2} by mobile money to:',
                 style: Theme.of(context).textTheme.titleMedium),
-            Row(children: [
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
               const SelectableText(payNumber,
                   style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
               IconButton(
