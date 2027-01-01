@@ -1,6 +1,9 @@
 import 'package:app/add.dart';
 import 'package:app/data.dart';
 import 'package:app/home.dart';
+import 'package:app/main.dart';
+import 'package:app/moving.dart';
+import 'package:app/places.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +39,22 @@ void main() {
     expect(find.text('What are you looking for?'), findsOneWidget);
     expect(find.text('Find'), findsOneWidget);
     expect(find.text('Add property'), findsNothing);
+  });
+
+  testWidgets('universities and cities move by themselves and follow the country', (t) async {
+    towns = {
+      'Zambia': {'Lusaka': ['University of Zambia'], 'Kitwe': ['Copperbelt University']},
+      'Turkey': {'Isparta': ['Suleyman Demirel University']},
+    };
+    await show(t, 'student');
+    await t.scrollUntilVisible(find.text('Explore cities'), 150, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Universities in Zambia'), findsOneWidget);
+    final row = find.descendant(of: find.byType(MovingRow).last, matching: find.byType(Scrollable));
+    final before = t.state<ScrollableState>(row).position.pixels;
+    await t.pump(const Duration(seconds: 2));
+    expect(t.state<ScrollableState>(row).position.pixels, greaterThan(before));
+    expect(cityPhotos['Turkey']!.length, greaterThan(3));
+    expect(cityPhotos.values.every((m) => m.length > 3), isTrue);
   });
 
   test('fee is K100 and about 4.44 US dollars', () {

@@ -10,50 +10,66 @@ const cream = Color(0xFFFFF9F0);
 
 const _agent = {'User-Agent': 'ZEDSTAY/1.0 (https://github.com/oswardmalama653-ai/zed-stay-flutter)'};
 
-/// Photos on Wikimedia Commons. Author and licence are read from Commons itself.
+/// Photos on Wikimedia Commons. Authors and licences are listed on the "Photo credits" screen.
 const photoLusaka = 'Lusaka, capital city of Zambia.jpg';
 const photoDowntown = 'Downtown Lusaka.JPG';
 const photoCbu = 'ZM-Copperbelt-University.JPG';
 const photoHostel = 'Mulungushi University hostel.jpg';
 const photoKitwe = 'Kitwe cityscape2 - Flickr.jpg';
 const photoLivingstone = 'Livingstone.Zambia.jpg';
+const photoUnza = 'University of Zambia Sports Centre and Clinic.jpg';
 
 class Shot {
   final String url, credit;
   const Shot(this.url, this.credit);
 }
 
-final _cache = <String, Future<Shot?>>{};
+/// Every photo shown since the app opened, for the credits screen.
+final shownPhotos = <String>{};
 
-Future<Shot?> loadShot(String file) => _cache[file] ??= _fetch(file).then((s) {
-      if (s == null) _cache.remove(file); // try again next time
-      return s;
-    });
+final _shots = <String, Future<Shot?>>{};
+final _titles = <String, Future<String?>>{};
 
-Future<Shot?> _fetch(String file) async {
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-  try {
-    final uri = Uri.https('commons.wikimedia.org', '/w/api.php', {
+Future<Shot?> loadShot(String file, [int width = 960]) {
+  final key = '$width/$file';
+  return _shots[key] ??= _fetch(file, width).then((s) {
+    if (s == null) {
+      _shots.remove(key); // try again next time
+    } else {
+      shownPhotos.add(file);
+    }
+    return s;
+  });
+}
+
+/// The main photo of a Wikipedia article. Logos and seals (not JPEG) are ignored.
+Future<String?> photoOfArticle(String title) => _titles[title] ??= _json(Uri.https(
+        'en.wikipedia.org', '/w/api.php', {
       'action': 'query',
       'format': 'json',
-      'titles': 'File:$file',
-      'prop': 'imageinfo',
-      'iiprop': 'url|extmetadata',
-      'iiurlwidth': '960',
+      'redirects': '1',
+      'prop': 'pageimages',
+      'piprop': 'name',
+      'pilicense': 'free',
+      'titles': title,
+    })).then((body) {
+      if (body == null) {
+        _titles.remove(title);
+        return null;
+      }
+      final page = (body['query']['pages'] as Map).values.first as Map;
+      final name = page['pageimage'] as String?;
+      return name != null && RegExp(r'\.jpe?g$', caseSensitive: false).hasMatch(name) ? name : null;
     });
+
+Future<Map<String, dynamic>?> _json(Uri uri) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
     final req = await client.getUrl(uri);
     req.headers.set('User-Agent', _agent['User-Agent']!);
     final res = await req.close().timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) return null;
-    final body = jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
-    final page = (body['query']['pages'] as Map).values.first as Map;
-    final info = (page['imageinfo'] as List).first as Map;
-    final meta = (info['extmetadata'] ?? {}) as Map;
-    String text(String k) => '${(meta[k] as Map?)?['value'] ?? ''}'.replaceAll(RegExp(r'<[^>]*>'), '').trim();
-    final licence = text('LicenseShortName');
-    if (licence.isEmpty) return null;
-    final author = text('Artist').isEmpty ? 'Unknown author' : text('Artist');
-    return Shot(info['thumburl'] as String, '$author · $licence · Wikimedia Commons');
+    return jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
   } catch (_) {
     return null;
   } finally {
@@ -61,24 +77,56 @@ Future<Shot?> _fetch(String file) async {
   }
 }
 
+Future<Shot?> _fetch(String file, int width) async {
+  final body = await _json(Uri.https('commons.wikimedia.org', '/w/api.php', {
+    'action': 'query',
+    'format': 'json',
+    'titles': 'File:$file',
+    'prop': 'imageinfo',
+    'iiprop': 'url|extmetadata',
+    'iiurlwidth': '$width',
+  }));
+  try {
+    final page = (body!['query']['pages'] as Map).values.first as Map;
+    final info = (page['imageinfo'] as List).first as Map;
+    final meta = (info['extmetadata'] ?? {}) as Map;
+    String text(String k) => '${(meta[k] as Map?)?['value'] ?? ''}'.replaceAll(RegExp(r'<[^>]*>'), '').trim();
+    final licence = text('LicenseShortName');
+    if (licence.isEmpty) return null;
+    final author = text('Artist').isEmpty ? 'Unknown author' : text('Artist');
+    return Shot(info['thumburl'] as String, '$author · $licence');
+  } catch (_) {
+    return null;
+  }
+}
+
 /// A photo with a colourful drawing underneath, shown while loading or offline.
 class Picture extends StatelessWidget {
-  final String file;
-  final int look;
+  final String? file, article;
+  final int look, width;
   final Widget? child;
   final bool light; // pale wash so that dark words can sit on top
-  const Picture({super.key, required this.file, this.look = 0, this.child, this.light = false});
+  const Picture(
+      {super.key, this.file, this.article, this.look = 0, this.width = 960, this.child, this.light = false});
+
+  Future<Shot?> _load() async {
+    final name = file ?? (article == null ? null : await photoOfArticle(article!));
+    return name == null ? null : loadShot(name, width);
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Shot?>(
-        future: loadShot(file),
+        future: _load(),
         builder: (context, snap) {
           final shot = snap.data;
           return Stack(fit: StackFit.expand, children: [
             CustomPaint(painter: CampusArt(look)),
             if (shot != null)
               Image.network(shot.url,
-                  fit: BoxFit.cover, headers: _agent, errorBuilder: (_, __, ___) => const SizedBox()),
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  headers: _agent,
+                  errorBuilder: (_, __, ___) => const SizedBox()),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -90,20 +138,6 @@ class Picture extends StatelessWidget {
               ),
             ),
             if (child != null) child!,
-            if (shot != null)
-              Positioned(
-                right: 6,
-                top: light ? null : 4,
-                bottom: light ? 2 : null,
-                left: 60,
-                child: Text(shot.credit,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: light
-                        ? const TextStyle(color: Colors.black54, fontSize: 9)
-                        : const TextStyle(color: Colors.white, fontSize: 9, shadows: [Shadow(blurRadius: 3)])),
-              ),
           ]);
         },
       );

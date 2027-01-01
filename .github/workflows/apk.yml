@@ -22,6 +22,9 @@ jobs:
         run: |
           flutter create --platforms=android --org zm.zedstay --project-name app .
           rm -rf test
+          # colourful opening screen; night styles are removed so it looks the same in dark mode
+          rm -rf android/app/src/main/res/values-night
+          cp -r branding/res/. android/app/src/main/res/
           m=android/app/src/main/AndroidManifest.xml
           sed -i 's/android:label="app"/android:label="ZED STAY"/' $m
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $m

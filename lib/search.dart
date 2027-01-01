@@ -49,6 +49,7 @@ class _SearchPageState extends State<SearchPage> {
     final w = widget.wish;
     if (w != null) {
       // A choice made on the home page replaces the profile's town or university.
+      if (countries.containsKey(w.country)) country = w.country;
       uni = w.uni;
       town = w.town;
       kind = w.kind;
