@@ -54,6 +54,7 @@ class _SearchPageState extends State<SearchPage> {
       town = w.town;
       kind = w.kind;
       savedOnly = w.savedOnly;
+      if (w.maxPrice > 0) maxPrice.text = '${w.maxPrice}';
       words.text = w.text;
     }
   }

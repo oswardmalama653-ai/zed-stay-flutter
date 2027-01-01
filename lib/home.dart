@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await user.reauthenticateWithCredential(
           EmailAuthProvider.credential(email: user.email!, password: pw));
       final db = FirebaseFirestore.instance;
-      for (final n in ['listings', 'requests']) {
+      for (final n in ['listings', 'requests', 'visits']) {
         final s = await db.collection(n).where('owner', isEqualTo: user.uid).get();
         for (final d in s.docs) {
           await d.reference.delete();
@@ -113,6 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
           name: '${widget.me['name']}',
           student: widget.me['role'] == 'student',
           country: '${widget.me['country']}',
+          rows: rows,
           onSearch: (w) => setState(() {
                 wish = w;
                 searches++;

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'alert.dart';
 import 'art.dart';
+import 'home.dart';
 import 'main.dart';
 import 'moving.dart';
 import 'places.dart';
@@ -9,8 +11,9 @@ import 'widgets.dart';
 /// What the person asked for on the home page.
 class Wish {
   final String text, kind, uni, town, country;
+  final int maxPrice;
   final bool savedOnly;
-  const Wish({this.text = '', this.kind = '', this.uni = '', this.town = '', this.country = '', this.savedOnly = false});
+  const Wish({this.text = '', this.kind = '', this.uni = '', this.town = '', this.country = '', this.maxPrice = 0, this.savedOnly = false});
 }
 
 const _kinds = [
@@ -26,8 +29,9 @@ class Landing extends StatefulWidget {
   final String name, country;
   final bool student;
   final void Function(Wish) onSearch;
+  final List<Me> rows;
   const Landing(
-      {super.key, required this.name, required this.student, required this.onSearch, this.country = 'Zambia'});
+      {super.key, required this.name, required this.student, required this.onSearch, this.country = 'Zambia', this.rows = const []});
   @override
   State<Landing> createState() => _LandingState();
 }
@@ -132,6 +136,10 @@ class _LandingState extends State<Landing> {
           ),
         ),
       ),
+      RoomAlert(
+          rows: widget.rows,
+          country: cityPhotos.containsKey(widget.country) ? widget.country : 'Zambia',
+          onSearch: widget.onSearch),
       title('Choose a type of place'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
