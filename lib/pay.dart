@@ -8,6 +8,9 @@ import 'money.dart';
 import 'widgets.dart';
 
 const payNumber = '0775995572'; // +260775995572
+
+/// The same reference typed with spaces, dots or small letters counts as one.
+String txnKey(String typed) => typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
 const passFee = 30, listingFee = 100, featuredFee = 50, businessFee = 250;
 const freeContacts = 3;
 
@@ -54,10 +57,13 @@ class _PayScreenState extends State<PayScreen> {
 
   Future<void> send() async {
     final id = txn.text.trim();
-    if (id.length < 6) return say('Type the transaction ID or bank reference.');
+    final key = txnKey(id);
+    if (key.length < 6) return say('Type the transaction ID or bank reference.');
     setState(() => busy = true);
     await guard(() async {
-      await FirebaseFirestore.instance.collection('payments').add({
+      final db = FirebaseFirestore.instance;
+      final batch = db.batch();
+      batch.set(db.collection('payments').doc(), {
         'owner': widget.me!['id'],
         'kind': kind,
         'amount': products[kind]!.$2,
@@ -67,6 +73,13 @@ class _PayScreenState extends State<PayScreen> {
         'whatsapp': '${widget.me!['whatsapp']}',
         'created': DateTime.now().millisecondsSinceEpoch,
       });
+      batch.set(db.collection('txns').doc(key), {'owner': widget.me!['id']});
+      try {
+        await batch.commit();
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+        return say('We could not accept this reference. It may already have been used.');
+      }
       txn.clear();
       say('Thank you. We check the payment and then switch it on.');
     });
@@ -114,6 +127,7 @@ class _PayScreenState extends State<PayScreen> {
               Text('1. Send K${products[kind]!.$2} by mobile money to:',
                   style: Theme.of(context).textTheme.titleMedium),
               copyable(payNumber, 'Number copied.'),
+              if (detail('network').isNotEmpty) Text('Network: ${detail('network')}'),
               if (detail('mobileName').isNotEmpty) Text('Name: ${detail('mobileName')}'),
               const Text('Check the name your network shows before you confirm. Never share your PIN.'),
             ] else if (detail('accountNumber').isEmpty)

@@ -5,6 +5,7 @@ import 'main.dart';
 import 'widgets.dart';
 
 const moneyFields = {
+  'network': 'Mobile money network (for example Airtel or MTN)',
   'mobileName': 'Name on the mobile money number',
   'bank': 'Bank name',
   'accountName': 'Account holder name',
