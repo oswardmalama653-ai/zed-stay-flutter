@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'home.dart';
 import 'main.dart';
+import 'money.dart';
 import 'widgets.dart';
 
 const payNumber = '0776460791';
@@ -31,11 +32,29 @@ class PayScreen extends StatefulWidget {
 class _PayScreenState extends State<PayScreen> {
   final txn = TextEditingController();
   late String kind = widget.kinds.first;
-  bool busy = false;
+  bool busy = false, byBank = false;
+  Map<String, dynamic> details = {};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.me != null) loadDetails();
+  }
+
+  Future<void> loadDetails() async {
+    try {
+      final d = (await payDetails.get()).data();
+      if (d != null && mounted) setState(() => details = d);
+    } catch (_) {
+      // offline: mobile money is still shown
+    }
+  }
+
+  String detail(String key) => '${details[key] ?? ''}'.trim();
 
   Future<void> send() async {
     final id = txn.text.trim();
-    if (id.length < 6) return say('Type the transaction ID from your mobile money message.');
+    if (id.length < 6) return say('Type the transaction ID or bank reference.');
     setState(() => busy = true);
     await guard(() async {
       await FirebaseFirestore.instance.collection('payments').add({
@@ -43,6 +62,7 @@ class _PayScreenState extends State<PayScreen> {
         'kind': kind,
         'amount': products[kind]!.$2,
         'txn': id,
+        'method': byBank ? 'bank' : 'mobile',
         'name': '${widget.me!['name']}',
         'whatsapp': '${widget.me!['whatsapp']}',
         'created': DateTime.now().millisecondsSinceEpoch,
@@ -52,6 +72,18 @@ class _PayScreenState extends State<PayScreen> {
     });
     if (mounted) setState(() => busy = false);
   }
+
+  Widget copyable(String text, String done) =>
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+        SelectableText(text, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+        IconButton(
+            tooltip: 'Copy',
+            icon: const Icon(Icons.copy),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: text));
+              say(done);
+            }),
+      ]);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -70,24 +102,35 @@ class _PayScreenState extends State<PayScreen> {
           const Text('Searching is free. Your first $freeContacts landlord contacts are free.'),
           if (widget.me != null) ...[
             gap,
-            Text('1. Send K${products[kind]!.$2} by mobile money to:',
-                style: Theme.of(context).textTheme.titleMedium),
-            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-              const SelectableText(payNumber,
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-              IconButton(
-                  tooltip: 'Copy number',
-                  icon: const Icon(Icons.copy),
-                  onPressed: () async {
-                    await Clipboard.setData(const ClipboardData(text: payNumber));
-                    say('Number copied.');
-                  }),
-            ]),
-            const Text('Check the name your network shows before you confirm. Never share your PIN.'),
+            SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Mobile money'), icon: Icon(Icons.phone_android)),
+                  ButtonSegment(value: true, label: Text('Bank account'), icon: Icon(Icons.account_balance)),
+                ],
+                selected: {byBank},
+                onSelectionChanged: (v) => setState(() => byBank = v.first)),
             gap,
-            const Text('2. Type the transaction ID from the message you receive:'),
+            if (!byBank) ...[
+              Text('1. Send K${products[kind]!.$2} by mobile money to:',
+                  style: Theme.of(context).textTheme.titleMedium),
+              copyable(payNumber, 'Number copied.'),
+              if (detail('mobileName').isNotEmpty) Text('Name: ${detail('mobileName')}'),
+              const Text('Check the name your network shows before you confirm. Never share your PIN.'),
+            ] else if (detail('accountNumber').isEmpty)
+              const Text('Bank payment is not set up yet. Please use mobile money.')
+            else ...[
+              Text('1. Pay K${products[kind]!.$2} into this account:',
+                  style: Theme.of(context).textTheme.titleMedium),
+              Text('Bank: ${detail('bank')}'),
+              Text('Account name: ${detail('accountName')}'),
+              copyable(detail('accountNumber'), 'Account number copied.'),
+              if (detail('branch').isNotEmpty) Text('Branch: ${detail('branch')}'),
+              const Text('Write your name as the payment reference. Never share your PIN or password.'),
+            ],
+            gap,
+            const Text('2. After paying, type the transaction ID or bank reference:'),
             const SizedBox(height: 8),
-            field(txn, 'Transaction ID', max: 40),
+            field(txn, 'Transaction ID or reference', max: 40),
             FilledButton(onPressed: busy ? null : send, child: const Text('I have paid')),
             gap,
             const Text('It is switched on after we see the money. This is done by hand, so it can take some '
