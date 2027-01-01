@@ -32,7 +32,7 @@ void main() {
     ]))));
     await t.pumpAndSettle();
     expect(find.text('1 new room matches'), findsOneWidget);
-    await t.tap(find.text('Visit for me: K50'));
+    await t.tap(find.text('Visit for me: K100'));
     await t.pumpAndSettle();
     expect(find.text('Send request'), findsOneWidget);
   });

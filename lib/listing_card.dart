@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'contact.dart';
 import 'data.dart';
 import 'home.dart';
 import 'main.dart';
@@ -59,8 +60,6 @@ class ListingCard extends StatelessWidget {
     final cn = countries.containsKey(l['country']) ? l['country'] as String : 'Zambia';
     final pics = photos();
     final text = Theme.of(context).textTheme;
-    final whatsapp = '${l['whatsapp'] ?? ''}';
-    final phone = '${l['phone'] ?? whatsapp}';
     final where = l['lat'] != null
         ? '${l['lat']},${l['lng']}'
         : [l['area'], l['town'], cn].where((x) => x != null && x != '').join(', ');
@@ -108,14 +107,8 @@ class ListingCard extends StatelessWidget {
               ])
                 Chip(label: Text(x), visualDensity: VisualDensity.compact),
             ]),
-            if (!own) Text('Phone: $phone   WhatsApp: $whatsapp'),
             Wrap(spacing: 8, children: [
-              if (!own)
-                FilledButton(
-                    onPressed: () => open('https://wa.me/${digits(whatsapp)}?text=${Uri.encodeComponent(
-                        'Hello, I saw ${l['name']} on ZED STAY. Is it still available?')}'),
-                    child: const Text('WhatsApp')),
-              if (!own) OutlinedButton(onPressed: () => open('tel:$phone'), child: const Text('Call')),
+              if (!own) ContactBar(listing: l, me: me),
               OutlinedButton(
                   onPressed: () => open(
                       'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(where)}'),

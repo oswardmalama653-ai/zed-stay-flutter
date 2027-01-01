@@ -10,6 +10,7 @@ import 'landing.dart';
 import 'landlord.dart';
 import 'listing_card.dart';
 import 'main.dart';
+import 'pay.dart';
 import 'privacy.dart';
 import 'requests.dart';
 import 'search.dart';
@@ -76,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await user.reauthenticateWithCredential(
           EmailAuthProvider.credential(email: user.email!, password: pw));
       final db = FirebaseFirestore.instance;
-      for (final n in ['listings', 'requests', 'visits']) {
+      for (final n in ['contacts', 'listings', 'requests', 'visits']) {
         final s = await db.collection(n).where('owner', isEqualTo: user.uid).get();
         for (final d in s.docs) {
           await d.reference.delete();
@@ -142,7 +143,14 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
-            if (v == 'credits') {
+            if (v == 'pay') {
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => PayScreen(
+                          me: widget.me,
+                          kinds: landlord ? const ['listing', 'business', 'featured'] : const ['pass', 'visit'])));
+            } else if (v == 'credits') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditsScreen()));
             } else if (v == 'privacy') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()));
@@ -155,6 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
           itemBuilder: (_) => [
             PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
             const PopupMenuItem(value: 'privacy', child: Text('Privacy and safety')),
+            const PopupMenuItem(value: 'pay', child: Text('Prices and payment')),
             const PopupMenuItem(value: 'credits', child: Text('Photo credits')),
             const PopupMenuItem(value: 'out', child: Text('Sign out')),
             const PopupMenuItem(value: 'delete', child: Text('Delete my account')),

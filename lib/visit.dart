@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'home.dart';
 import 'main.dart';
 
-const visitFee = 50; // kwacha
+const visitFee = 100; // kwacha
 
 /// A student asks ZED STAY to go and look at a room for them.
 Future<void> askVisit(BuildContext context, Me listing, Me me) async {
