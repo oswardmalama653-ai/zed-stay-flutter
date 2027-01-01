@@ -73,7 +73,11 @@ class _AuthScreenState extends State<AuthScreen> {
       ..sort();
     return Scaffold(
       appBar: AppBar(title: const Text('ZED STAY')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: Picture(
+          file: photoDowntown,
+          look: 1,
+          light: true,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: const SizedBox(
@@ -136,7 +140,7 @@ class _AuthScreenState extends State<AuthScreen> {
         gap,
         const Text(
             'We store your name, phone, WhatsApp and email to run your account. You can delete your account and data at any time. Never pay a deposit before you have seen the room.'),
-      ]),
+      ])),
     );
   }
 }
@@ -149,7 +153,10 @@ class VerifyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Confirm your email')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
+        body: Picture(
+            file: photoLusaka,
+            light: true,
+            child: ListView(padding: const EdgeInsets.all(16), children: [
           Text('We sent a link to $email. Open it (check spam too), then press the button.'),
           gap,
           FilledButton(
@@ -167,6 +174,6 @@ class VerifyScreen extends StatelessWidget {
                   }),
               child: const Text('Send again')),
           TextButton(onPressed: onSignOut, child: const Text('Sign out')),
-        ]),
+        ])),
       );
 }

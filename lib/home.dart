@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'add.dart';
+import 'art.dart';
 import 'landing.dart';
 import 'listing_card.dart';
 import 'main.dart';
@@ -132,7 +133,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ]),
-      body: pages[index],
+      body: index == 0
+          ? pages[0]
+          : Picture(
+              key: ValueKey(index),
+              file: const [photoDowntown, photoLivingstone, photoKitwe][(index - 1) % 3],
+              look: index,
+              light: true,
+              child: pages[index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => setState(() => tab = i),

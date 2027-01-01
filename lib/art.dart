@@ -66,7 +66,8 @@ class Picture extends StatelessWidget {
   final String file;
   final int look;
   final Widget? child;
-  const Picture({super.key, required this.file, this.look = 0, this.child});
+  final bool light; // pale wash so that dark words can sit on top
+  const Picture({super.key, required this.file, this.look = 0, this.child, this.light = false});
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Shot?>(
@@ -78,26 +79,30 @@ class Picture extends StatelessWidget {
             if (shot != null)
               Image.network(shot.url,
                   fit: BoxFit.cover, headers: _agent, errorBuilder: (_, __, ___) => const SizedBox()),
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0x11000000), Color(0xCC000000)]),
+                    colors: light
+                        ? const [Color(0xF2FFF9F0), Color(0xB3FFF9F0)]
+                        : const [Color(0x11000000), Color(0xCC000000)]),
               ),
             ),
             if (child != null) child!,
             if (shot != null)
               Positioned(
                 right: 6,
-                top: 4,
+                top: light ? null : 4,
+                bottom: light ? 2 : null,
                 left: 60,
                 child: Text(shot.credit,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 9, shadows: [Shadow(blurRadius: 3)])),
+                    style: light
+                        ? const TextStyle(color: Colors.black54, fontSize: 9)
+                        : const TextStyle(color: Colors.white, fontSize: 9, shadows: [Shadow(blurRadius: 3)])),
               ),
           ]);
         },
@@ -132,6 +137,10 @@ class CampusArt extends CustomPainter {
 
     p.color = const Color(0xFFFFE45C);
     canvas.drawCircle(Offset(w * .82, h * .2), h * .09, p);
+    if (look.isOdd) {
+      _city(canvas, s);
+      return;
+    }
     p.color = const Color(0xFF35B36B);
     canvas.drawOval(Rect.fromLTWH(-w * .2, h * .55, w * .9, h * .5), p);
     canvas.drawOval(Rect.fromLTWH(w * .45, h * .6, w * .9, h * .5), p);
@@ -175,6 +184,48 @@ class CampusArt extends CustomPainter {
       box(x - .006, .7, .012, .11, const Color(0xFF6B3F2A));
       p.color = const Color(0xFF8E5BD0); // jacaranda
       canvas.drawCircle(Offset(w * x, h * .68), h * .065, p);
+    }
+  }
+
+  /// Apartment blocks and a hotel beside a road.
+  void _city(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final p = Paint();
+    void box(double x, double y, double bw, double bh, Color c) {
+      p.color = c;
+      canvas.drawRect(Rect.fromLTWH(x * w, y * h, bw * w, bh * h), p);
+    }
+
+    const blocks = [
+      (.02, .44, .19, Color(0xFF3F7FE0)),
+      (.23, .34, .17, Color(0xFFE8604C)),
+      (.43, .24, .25, Color(0xFF00876C)), // hotel
+      (.71, .40, .27, Color(0xFFF2A93B)),
+    ];
+    for (final (x, y, bw, colour) in blocks) {
+      box(x, y, bw, .82 - y, colour);
+      box(x - .008, y - .015, bw + .016, .018, const Color(0xFF5A3A2E));
+      for (var wy = y + .08; wy < .72; wy += .085) {
+        for (var wx = x + .025; wx < x + bw - .035; wx += .055) {
+          box(wx, wy, .032, .045, const Color(0xFFFFF1B8));
+        }
+      }
+    }
+    final sign = TextPainter(
+        text: TextSpan(
+            text: 'HOTEL',
+            style: TextStyle(color: Colors.white, fontSize: h * .045, fontWeight: FontWeight.w900)),
+        textDirection: TextDirection.ltr)
+      ..layout();
+    sign.paint(canvas, Offset(w * .555 - sign.width / 2, h * .25));
+    box(0, .82, 1, .18, const Color(0xFF4A4E57));
+    for (var x = .02; x < 1; x += .14) {
+      box(x, .905, .07, .012, const Color(0xFFFFE45C));
+    }
+    for (final x in [.215, .695]) {
+      box(x - .006, .74, .012, .09, const Color(0xFF6B3F2A));
+      p.color = const Color(0xFF35B36B);
+      canvas.drawCircle(Offset(w * x, h * .72), h * .055, p);
     }
   }
 
