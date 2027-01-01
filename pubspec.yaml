@@ -1,0 +1,30 @@
+name: app
+description: ZED STAY - boarding houses near campus
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: any
+  firebase_auth: any
+  cloud_firestore: any
+  url_launcher: any
+  image_picker: any
+  shared_preferences: any
+
+dev_dependencies:
+  flutter_launcher_icons: any
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/unis.json
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon.png

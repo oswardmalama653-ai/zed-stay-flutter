@@ -1,0 +1,136 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'add.dart';
+import 'listing_card.dart';
+import 'main.dart';
+import 'requests.dart';
+import 'search.dart';
+import 'widgets.dart';
+
+typedef Me = Map<String, dynamic>;
+
+class HomeScreen extends StatefulWidget {
+  final Me me;
+  final Future<void> Function() onSignOut, onDeleted;
+  const HomeScreen({super.key, required this.me, required this.onSignOut, required this.onDeleted});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int tab = 0, page = 40;
+  bool more = false;
+  List<Me> rows = [];
+  Set<String> saved = {};
+  bool get landlord => widget.me['role'] == 'landlord';
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => saved = (p.getStringList('saved') ?? []).toSet());
+    });
+    load();
+  }
+
+  Future<void> load() => guard(() async {
+        final c = FirebaseFirestore.instance.collection('listings');
+        var q = c.where('approved', isEqualTo: true);
+        if (widget.me['role'] != 'student') q = q.where('vis', arrayContains: 'public');
+        final a = await q.orderBy('created', descending: true).limit(page).get();
+        final b = await c.where('owner', isEqualTo: widget.me['id']).get();
+        final all = <String, Me>{
+          for (final d in [...a.docs, ...b.docs]) d.id: {...d.data(), 'id': d.id}
+        };
+        final list = all.values.toList()
+          ..sort((x, y) => ((y['created'] ?? 0) as num).compareTo((x['created'] ?? 0) as num));
+        if (mounted) {
+          setState(() {
+            rows = list;
+            more = a.docs.length >= page;
+          });
+        }
+      });
+
+  Future<void> toggleSaved(String id) async {
+    setState(() => saved.contains(id) ? saved.remove(id) : saved.add(id));
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('saved', saved.toList());
+  }
+
+  Future<void> deleteAccount() async {
+    final pw = await ask(context, 'Type your password to delete your account for good', secret: true);
+    if (pw == null || pw.isEmpty) return;
+    await guard(() async {
+      final user = FirebaseAuth.instance.currentUser!;
+      await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: user.email!, password: pw));
+      final db = FirebaseFirestore.instance;
+      for (final n in ['listings', 'requests']) {
+        final s = await db.collection(n).where('owner', isEqualTo: user.uid).get();
+        for (final d in s.docs) {
+          await d.reference.delete();
+        }
+      }
+      await db.collection('profiles').doc(user.uid).delete();
+      await user.delete();
+      say('Your account was deleted.');
+      await widget.onDeleted();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      SearchPage(
+        me: widget.me,
+        rows: rows,
+        saved: saved,
+        onRefresh: load,
+        onSave: toggleSaved,
+        onMore: more
+            ? () {
+                page += 40;
+                load();
+              }
+            : null,
+      ),
+      if (landlord)
+        ListView(padding: const EdgeInsets.all(12), children: [
+          AddListing(me: widget.me, onSaved: load),
+          gap,
+          Text('My properties', style: Theme.of(context).textTheme.titleLarge),
+          for (final l in rows.where((l) => l['owner'] == widget.me['id']))
+            ListingCard(listing: l, me: widget.me, own: true, onChanged: load),
+        ]),
+      RequestsPage(me: widget.me),
+    ];
+    final index = tab < pages.length ? tab : 0;
+    return Scaffold(
+      appBar: AppBar(title: const Text('ZED STAY'), actions: [
+        PopupMenuButton<String>(
+          onSelected: (v) => v == 'out' ? widget.onSignOut() : deleteAccount(),
+          itemBuilder: (_) => [
+            PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
+            const PopupMenuItem(value: 'out', child: Text('Sign out')),
+            const PopupMenuItem(value: 'delete', child: Text('Delete my account')),
+          ],
+        ),
+      ]),
+      body: pages[index],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.search), label: 'Find'),
+          if (landlord) const NavigationDestination(icon: Icon(Icons.add_home), label: 'Upload'),
+          NavigationDestination(
+              icon: const Icon(Icons.people), label: landlord ? 'People looking' : 'I need a room'),
+        ],
+      ),
+    );
+  }
+}
