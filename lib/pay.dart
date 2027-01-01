@@ -7,7 +7,7 @@ import 'main.dart';
 import 'money.dart';
 import 'widgets.dart';
 
-const payNumber = '0776460791';
+const payNumber = '0775995572'; // +260775995572
 const passFee = 30, listingFee = 100, featuredFee = 50, businessFee = 250;
 const freeContacts = 3;
 
