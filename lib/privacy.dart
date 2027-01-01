@@ -23,6 +23,10 @@ const _parts = [
         'Reports, payment records and your list of unlocked contacts are kept.'
   ),
   (
+    'Contact us',
+    'oswardmalama653@gmail.com'
+  ),
+  (
     'Stay safe',
     'Never pay a deposit before you have seen the room and met the owner. A "Checked by ZED STAY" badge means '
         'we looked at the listing; it is not a guarantee. Report anything that looks wrong.'
