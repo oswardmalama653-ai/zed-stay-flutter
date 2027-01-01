@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'alert.dart';
 import 'art.dart';
+import 'data.dart';
 import 'home.dart';
 import 'main.dart';
 import 'moving.dart';
@@ -38,7 +39,7 @@ class Landing extends StatefulWidget {
 
 class _LandingState extends State<Landing> {
   final box = TextEditingController();
-  late String country = cityPhotos.containsKey(widget.country) ? widget.country : 'Zambia';
+  late String country = countries.containsKey(widget.country) ? widget.country : 'Zambia';
   List<String> cities = [], campuses = [];
 
   @override
@@ -49,7 +50,7 @@ class _LandingState extends State<Landing> {
 
   /// A new random order each time the page opens or the country changes.
   void shuffle() {
-    cities = cityPhotos[country]!.keys.toList()..shuffle();
+    cities = (cityPhotos[country]?.keys.toList() ?? <String>[])..shuffle();
     final all = {...(towns[country] ?? {}).values.expand((v) => v)}.toList()..shuffle();
     // Zambia: campuses with checked photos lead, then the rest.
     final known = country == 'Zambia' ? (campusPhotos.keys.toList()..shuffle()) : <String>[];
@@ -104,7 +105,7 @@ class _LandingState extends State<Landing> {
       SizedBox(
         height: 260,
         child: Picture(
-          file: cityPhotos[country]!.values.first,
+          file: (cityPhotos[country] ?? cityPhotos['Zambia']!).values.first,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -138,7 +139,7 @@ class _LandingState extends State<Landing> {
       ),
       RoomAlert(
           rows: widget.rows,
-          country: cityPhotos.containsKey(widget.country) ? widget.country : 'Zambia',
+          country: countries.containsKey(widget.country) ? widget.country : 'Zambia',
           onSearch: widget.onSearch),
       title('Choose a type of place'),
       Padding(
@@ -173,10 +174,9 @@ class _LandingState extends State<Landing> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-        child: picker(
+        child: countryPicker(
             'Country',
             country,
-            {for (final c in cityPhotos.keys) c: c},
             (v) => setState(() {
                   country = v;
                   shuffle();
@@ -199,16 +199,18 @@ class _LandingState extends State<Landing> {
           },
         ),
       ],
-      title('Explore cities'),
-      MovingRow(
-        key: ValueKey('c$country'),
-        height: 140,
-        cardWidth: 180,
-        speed: 0.5,
-        count: cities.length,
-        builder: (_, i) => tile(cities[i], i, Wish(town: cities[i], country: country),
-            file: cityPhotos[country]![cities[i]]),
-      ),
+      if (cities.isNotEmpty) ...[
+        title('Explore cities'),
+        MovingRow(
+          key: ValueKey('c$country'),
+          height: 140,
+          cardWidth: 180,
+          speed: 0.5,
+          count: cities.length,
+          builder: (_, i) => tile(cities[i], i, Wish(town: cities[i], country: country),
+              file: cityPhotos[country]![cities[i]]),
+        ),
+      ],
       title('Shortcuts'),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),

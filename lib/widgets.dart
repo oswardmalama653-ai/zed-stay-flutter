@@ -38,8 +38,27 @@ Widget picker(String label, String value, Map<String, String> items, ValueChange
       ),
     );
 
-Widget countryPicker(String label, String value, ValueChanged<String> onChanged) =>
-    picker(label, value, {for (final c in countries.keys) c: c}, onChanged);
+/// Every country, in a list you can search by name.
+Widget countryPicker(String label, String value, ValueChanged<String> onChanged) => Builder(
+    builder: (context) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: InkWell(
+            onTap: () async {
+              final r = await showModalBottomSheet<String>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => _Search(label, countries.keys.toList(), typed: false));
+              if (r != null) onChanged(r);
+            },
+            child: InputDecorator(
+              decoration: InputDecoration(
+                  labelText: label,
+                  border: const OutlineInputBorder(),
+                  suffixIcon: const Icon(Icons.search)),
+              child: Text(value),
+            ),
+          ),
+        ));
 
 /// A text field that opens a searchable list.
 Widget chooser(BuildContext context, String label, String value, List<String> options,
@@ -68,7 +87,8 @@ Widget chooser(BuildContext context, String label, String value, List<String> op
 class _Search extends StatefulWidget {
   final String label;
   final List<String> options;
-  const _Search(this.label, this.options);
+  final bool typed; // may the person use a word that is not in the list?
+  const _Search(this.label, this.options, {this.typed = true});
   @override
   State<_Search> createState() => _SearchState();
 }
@@ -87,15 +107,15 @@ class _SearchState extends State<_Search> {
             padding: const EdgeInsets.all(12),
             child: TextField(
               autofocus: true,
-              decoration: InputDecoration(labelText: 'Search or type: ${widget.label}'),
+              decoration: InputDecoration(labelText: widget.typed ? 'Search or type: ${widget.label}' : 'Search: ${widget.label}'),
               onChanged: (v) => setState(() => q = v),
             ),
           ),
           Expanded(
             child: ListView(children: [
-              if (q.trim().isNotEmpty)
+              if (widget.typed && q.trim().isNotEmpty)
                 ListTile(title: Text('Use "${q.trim()}"'), onTap: () => Navigator.pop(context, q.trim())),
-              for (final o in show.take(200))
+              for (final o in show.take(300))
                 ListTile(title: Text(o), onTap: () => Navigator.pop(context, o)),
             ]),
           ),
