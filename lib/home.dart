@@ -9,6 +9,7 @@ import 'credits.dart';
 import 'landing.dart';
 import 'landlord.dart';
 import 'listing_card.dart';
+import 'approve.dart';
 import 'main.dart';
 import 'money.dart';
 import 'photos.dart';
@@ -160,7 +161,9 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
-            if (v == 'money') {
+            if (v == 'approve') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ApproveScreen()));
+            } else if (v == 'money') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const MoneyScreen()));
             } else if (v == 'pay') {
               Navigator.push(
@@ -182,6 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
           itemBuilder: (_) => [
             PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
             const PopupMenuItem(value: 'privacy', child: Text('Privacy and safety')),
+            if (admin) const PopupMenuItem(value: 'approve', child: Text('Approve payments (owner)')),
             if (admin) const PopupMenuItem(value: 'money', child: Text('Money settings (owner)')),
             const PopupMenuItem(value: 'pay', child: Text('Prices and payment')),
             const PopupMenuItem(value: 'credits', child: Text('Photo credits')),
