@@ -12,13 +12,13 @@ void main() {
     expect(receiptText({...r, 'status': 'approved'}), contains('RECEIVED'));
   });
 
-  testWidgets('verification costs K50 and explains the video call on a small phone', (t) async {
+  testWidgets('verification costs K50 and explains the proof on a small phone', (t) async {
     t.view.physicalSize = const Size(320, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(home: PayScreen(me: {'id': 'me'}, kinds: ['verify'])));
     expect(find.text('K50'), findsOneWidget);
-    expect(find.textContaining('WhatsApp video'), findsOneWidget);
+    expect(find.textContaining('No visit and no video call'), findsOneWidget);
     await t.scrollUntilVisible(find.text('I have paid'), 200, scrollable: find.byType(Scrollable).first);
   });
 }

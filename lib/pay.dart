@@ -14,13 +14,13 @@ String txnKey(String typed) => typed.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]
 const passFee = 30, listingFee = 100, featuredFee = 50, businessFee = 250, verifyFee = 50;
 const freeContacts = 3;
 
-const verifySteps = 'How verification works. We do not need to visit you:\n'
-    '1. Pay K$verifyFee and type the reference below.\n'
-    '2. We call you on WhatsApp video while you are at the property.\n'
-    '3. Show your face and your NRC, then the gate, a room and anything we ask to see.\n'
-    '4. Show a bill, rates receipt or ownership paper for the property, and share your live location.\n'
-    'We do not record the call or keep copies of your documents. '
-    'If we cannot verify you, we return your K$verifyFee.';
+const verifySteps = 'How verification works. No visit and no video call:\n'
+    '1. Pay K$verifyFee from a mobile money or bank account in your own name, and type the reference below.\n'
+    '2. We send a code to your WhatsApp number.\n'
+    '3. Write the code on paper. Send us a photo of it at your gate and another inside a room.\n'
+    '4. Send a photo of a ZESCO or water bill, rates receipt or ownership paper for the property.\n'
+    '5. Send your location pin while you are at the property.\n'
+    'Do not send your NRC. If we cannot verify you, we return your K$verifyFee.';
 
 /// kind -> (what is bought, kwacha)
 const products = <String, (String, int)>{
@@ -29,7 +29,7 @@ const products = <String, (String, int)>{
   'business': ('Hotel or lodge membership, 1 month', businessFee),
   'featured': ('Featured listing, 1 week', featuredFee),
   'visit': ('Visit for me, after we agree a day', 100),
-  'verify': ('Landlord verification by video call, once', verifyFee),
+  'verify': ('Landlord verification, once', verifyFee),
 };
 
 /// Prices, and where to report a mobile money payment.

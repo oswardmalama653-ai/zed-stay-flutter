@@ -50,7 +50,7 @@ class VerifiedBadge extends StatelessWidget {
       builder: (_, s) => s.data == true
           ? const Chip(
               avatar: Icon(Icons.verified_user, color: Colors.blue, size: 18),
-              label: Text('Verified by video call'))
+              label: Text('Verified landlord'))
           : const SizedBox.shrink());
 }
 
@@ -256,7 +256,7 @@ class PaymentsScreen extends StatelessWidget {
       );
 }
 
-/// Owner only: give or take back the badge after the video call.
+/// Owner only: give or take back the badge after checking their proof.
 class VerifyLandlords extends StatefulWidget {
   const VerifyLandlords({super.key});
   @override
@@ -307,11 +307,13 @@ class _VerifyState extends State<VerifyLandlords> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Verify landlords')),
         body: ListView(padding: const EdgeInsets.all(12), children: [
-          const Text('First check the K$verifyFee under "Approve payments". Then make a WhatsApp video call:\n'
-              '- Face matches the NRC, and the name matches the account and the payment.\n'
-              '- They are at the property: gate, a room, and something you choose on the spot.\n'
-              '- Bill, rates receipt or ownership paper, and live location matching the map.\n'
-              'Do not record or save copies. The fee pays for the check, never for a pass mark. '
+          const Text('First check the K$verifyFee under "Approve payments". Then tap the name to get their '
+              'WhatsApp number and send them a new code. Check:\n'
+              '- The code is in the gate photo and the room photo, and the photos match the listing.\n'
+              '- The name on the bill or ownership paper matches the account and the payment. '
+              'If it is a relative, call that person.\n'
+              '- The location pin matches the map.\n'
+              'Delete their photos after checking. The fee pays for the check, never for a pass mark. '
               'If anything does not match, do not verify and return the money.'),
           gap,
           if (loading) const LinearProgressIndicator(),
@@ -322,7 +324,7 @@ class _VerifyState extends State<VerifyLandlords> {
             Card(
               child: ListTile(
                 title: Text('${e.value.first.data()['owner_name']}'
-                    '${done.contains(e.key) ? '' : paid.contains(e.key) ? ' · PAID, call them' : ' · not paid'}'),
+                    '${done.contains(e.key) ? '' : paid.contains(e.key) ? ' · PAID, send code' : ' · not paid'}'),
                 subtitle: Text([for (final l in e.value) '${l.data()['name']}, ${l.data()['town']}'].join('\n')),
                 trailing: TextButton(
                     onPressed: () => toggle(e.key), child: Text(done.contains(e.key) ? 'Remove' : 'Verify')),
@@ -349,11 +351,11 @@ class VerifyCard extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.verified_user, color: Colors.blue, size: 36),
-              title: Text(done ? 'You are verified' : 'Get verified by video call'),
+              title: Text(done ? 'You are verified' : 'Get verified'),
               subtitle: Text(done
                   ? 'Students see the badge on your properties.'
                   : hasListing
-                      ? 'K$verifyFee, once. We do not need to visit you.'
+                      ? 'K$verifyFee, once. No visit, no video call.'
                       : 'Add your property first. Then you can ask to be verified.'),
             ),
             if (!done && hasListing)

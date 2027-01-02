@@ -99,7 +99,7 @@ class _ApproveScreenState extends State<ApproveScreen> {
       say(kind == 'visit'
           ? 'Marked as paid. Contact them to arrange the visit.'
           : kind == 'verify'
-              ? 'Marked as paid. Now do the video call under "Verify landlords".'
+              ? 'Marked as paid. Now check their proof under "Verify landlords".'
               : 'Switched on.');
     });
     await load();
