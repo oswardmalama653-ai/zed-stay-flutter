@@ -7,7 +7,8 @@ import 'main.dart';
 const gap = SizedBox(height: 12);
 
 Widget field(TextEditingController c, String label,
-        {TextInputType? type, bool secret = false, int? max, String? hint, ValueChanged<String>? onChanged}) =>
+        {TextInputType? type, bool secret = false, int? max, String? hint, ValueChanged<String>? onChanged,
+        ValueChanged<String>? onSubmitted}) =>
     Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
@@ -16,6 +17,7 @@ Widget field(TextEditingController c, String label,
         obscureText: secret,
         maxLength: max,
         onChanged: onChanged,
+        onSubmitted: onSubmitted,
         decoration: InputDecoration(
             labelText: label, hintText: hint, counterText: '', border: const OutlineInputBorder()),
       ),

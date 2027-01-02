@@ -18,6 +18,7 @@ import 'pay.dart';
 import 'privacy.dart';
 import 'requests.dart';
 import 'search.dart';
+import 'smart.dart';
 import 'trust.dart';
 import 'widgets.dart';
 
@@ -201,6 +202,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       builder: (_) => PayScreen(
                           me: widget.me,
                           kinds: landlord ? const ['listing', 'business', 'featured'] : const ['pass', 'visit'])));
+            } else if (v == 'help') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen()));
             } else if (v == 'credits') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditsScreen()));
             } else if (v == 'privacy') {
@@ -219,6 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (admin) const PopupMenuItem(value: 'money', child: Text('Money settings (owner)')),
             const PopupMenuItem(value: 'pay', child: Text('Prices and payment')),
             const PopupMenuItem(value: 'receipts', child: Text('My payments and receipts')),
+            const PopupMenuItem(value: 'help', child: Text('Help and questions')),
             const PopupMenuItem(value: 'credits', child: Text('Photo credits')),
             const PopupMenuItem(value: 'out', child: Text('Sign out')),
             const PopupMenuItem(value: 'delete', child: Text('Delete my account')),

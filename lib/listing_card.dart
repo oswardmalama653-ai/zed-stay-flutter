@@ -9,6 +9,7 @@ import 'data.dart';
 import 'home.dart';
 import 'main.dart';
 import 'photos.dart';
+import 'smart.dart';
 import 'trust.dart';
 import 'visit.dart';
 import 'widgets.dart';
@@ -16,7 +17,8 @@ import 'widgets.dart';
 class ListingCard extends StatelessWidget {
   final Me listing, me;
   final bool own, saved;
-  final VoidCallback? onSave;
+  final VoidCallback? onSave, onCompare;
+  final bool comparing;
   final Future<void> Function() onChanged;
   const ListingCard(
       {super.key,
@@ -25,7 +27,9 @@ class ListingCard extends StatelessWidget {
       required this.onChanged,
       this.own = false,
       this.saved = false,
-      this.onSave});
+      this.onSave,
+      this.onCompare,
+      this.comparing = false});
 
   List<Uint8List> photos() {
     final out = <Uint8List>[];
@@ -67,13 +71,7 @@ class ListingCard extends StatelessWidget {
         ? '${l['lat']},${l['lng']}'
         : [l['area'], l['town'], cn].where((x) => x != null && x != '').join(', ');
     final video = '${l['video_url'] ?? ''}';
-    final rooms = l['unlimited'] == true
-        ? 'Many rooms available'
-        : l['rooms'] == null
-            ? ''
-            : l['rooms'] == 0
-                ? 'Full'
-                : '${l['rooms']} empty rooms';
+    final rooms = roomsLabel(l);
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.only(bottom: 12),
@@ -114,6 +112,8 @@ class ListingCard extends StatelessWidget {
             if (own) StatsLine(listing: l),
             Wrap(spacing: 8, children: [
               if (!own) ContactBar(listing: l, me: me),
+              if (!own && onCompare != null)
+                FilterChip(label: const Text('Compare'), selected: comparing, onSelected: (_) => onCompare!()),
               OutlinedButton(
                   onPressed: () => open(
                       'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(where)}'),
