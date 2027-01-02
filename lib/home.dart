@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'add.dart';
 import 'art.dart';
+import 'back.dart';
 import 'credits.dart';
 import 'landing.dart';
 import 'landlord.dart';
@@ -35,6 +36,21 @@ class _HomeScreenState extends State<HomeScreen> {
   bool more = false, admin = false;
   List<Me> rows = [];
   Set<String> saved = {};
+  final trail = <int>[]; // the tabs visited before this one
+
+  /// Changes tab and remembers where the person was, for the back button.
+  void show(int i) {
+    if (i == tab) return;
+    trail.add(tab);
+    tab = i;
+  }
+
+  bool goBack() {
+    if (trail.isEmpty) return false;
+    setState(() => tab = trail.removeLast());
+    return true;
+  }
+
   bool get landlord => widget.me['role'] == 'landlord';
 
   @override
@@ -115,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
         LandlordHome(
             name: '${widget.me['name']}',
             mine: [...rows.where((l) => l['owner'] == widget.me['id'])],
-            onAdd: () => setState(() => tab = 1),
+            onAdd: () => setState(() => show(1)),
             onRefresh: load,
             card: (l) => ListingCard(
                 key: ValueKey(l['id']), listing: l, me: widget.me, own: true, onChanged: load)),
@@ -124,7 +140,12 @@ class _HomeScreenState extends State<HomeScreen> {
               me: widget.me,
               onSaved: () async {
                 await load();
-                if (mounted) setState(() => tab = 0);
+                if (mounted) {
+                  setState(() {
+                    trail.clear(); // do not go back to the form that was just sent
+                    tab = 0;
+                  });
+                }
               }),
         ]),
       ] else ...[
@@ -136,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onSearch: (w) => setState(() {
                 wish = w;
                 searches++;
-                tab = 1;
+                show(1);
               })),
       SearchPage(
         key: ValueKey(searches),
@@ -157,7 +178,9 @@ class _HomeScreenState extends State<HomeScreen> {
       RequestsPage(me: widget.me),
     ];
     final index = tab < pages.length ? tab : 0;
-    return Scaffold(
+    return BackGuard(
+        back: goBack,
+        child: Scaffold(
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
@@ -205,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: pages[index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => setState(() => tab = i),
+        onDestinationSelected: (i) => setState(() => show(i)),
         destinations: [
           if (landlord) ...const [
             NavigationDestination(icon: Icon(Icons.apartment), label: 'My places'),
@@ -218,6 +241,6 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.people), label: landlord ? 'People looking' : 'I need a room'),
         ],
       ),
-    );
+    ));
   }
 }

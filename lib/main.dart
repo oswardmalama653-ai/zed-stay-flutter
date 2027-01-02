@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'art.dart';
 import 'auth.dart';
+import 'back.dart';
 import 'home.dart';
 import 'welcome.dart';
 
@@ -132,15 +133,23 @@ class GateState extends State<Gate> {
     if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final user = FirebaseAuth.instance.currentUser;
     if (user == null && wantsSignIn == null) {
-      return WelcomeScreen(onStart: (v) => setState(() => wantsSignIn = v));
+      return BackGuard(child: WelcomeScreen(onStart: (v) => setState(() => wantsSignIn = v)));
     }
     if (user == null || (profile == null && user.emailVerified)) {
-      return AuthScreen(onDone: refresh, startSignIn: wantsSignIn ?? false);
+      return BackGuard(
+          // Signed out: back returns to the welcome screen.
+          back: user != null
+              ? null
+              : () {
+                  setState(() => wantsSignIn = null);
+                  return true;
+                },
+          child: AuthScreen(onDone: refresh, startSignIn: wantsSignIn ?? false));
     }
     if (!user.emailVerified) {
-      return VerifyScreen(email: user.email ?? '', onCheck: refresh, onSignOut: signOut);
+      return BackGuard(child: VerifyScreen(email: user.email ?? '', onCheck: refresh, onSignOut: signOut));
     }
-    if (profile == null) return AuthScreen(onDone: refresh);
+    if (profile == null) return BackGuard(child: AuthScreen(onDone: refresh));
     return HomeScreen(me: profile!, onSignOut: signOut, onDeleted: refresh);
   }
 }
