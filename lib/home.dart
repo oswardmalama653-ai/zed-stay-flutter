@@ -134,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mine: [...rows.where((l) => l['owner'] == widget.me['id'])],
             onAdd: () => setState(() => show(1)),
             onRefresh: load,
+            verification: VerifyCard(me: widget.me, hasListing: rows.any((l) => l['owner'] == widget.me['id'])),
             card: (l) => ListingCard(
                 key: ValueKey(l['id']), listing: l, me: widget.me, own: true, onChanged: load)),
         ListView(padding: const EdgeInsets.all(12), children: [

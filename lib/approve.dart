@@ -15,6 +15,7 @@ const paymentNames = {
   'business': 'Hotel or lodge fee',
   'featured': 'Featured',
   'visit': 'Visit for me',
+  'verify': 'Landlord verification',
 };
 
 /// Only the owner can open this, and only the owner passes the database rules.
@@ -69,7 +70,7 @@ class _ApproveScreenState extends State<ApproveScreen> {
         final ref = db.collection('passes').doc('${d['owner']}');
         final old = (await ref.get()).data()?['until'] as Timestamp?;
         await ref.set({'until': Timestamp.fromDate(paidUntil(DateTime.now(), old?.toDate(), 30))});
-      } else if (kind != 'visit') {
+      } else if (kind != 'visit' && kind != 'verify') {
         final mine = (await db.collection('listings').where('owner', isEqualTo: d['owner']).get()).docs;
         if (!mounted) return;
         if (mine.isEmpty) return say('This person has no listing yet.');
@@ -95,7 +96,11 @@ class _ApproveScreenState extends State<ApproveScreen> {
         }
       }
       await pay.reference.update({'status': 'approved'});
-      say(kind == 'visit' ? 'Marked as paid. Contact them to arrange the visit.' : 'Switched on.');
+      say(kind == 'visit'
+          ? 'Marked as paid. Contact them to arrange the visit.'
+          : kind == 'verify'
+              ? 'Marked as paid. Now check their proof under "Verify landlords".'
+              : 'Switched on.');
     });
     await load();
   }

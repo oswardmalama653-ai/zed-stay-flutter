@@ -10,13 +10,15 @@ class LandlordHome extends StatelessWidget {
   final VoidCallback onAdd;
   final Future<void> Function() onRefresh;
   final Widget Function(Me) card;
+  final Widget? verification;
   const LandlordHome(
       {super.key,
       required this.name,
       required this.mine,
       required this.onAdd,
       required this.onRefresh,
-      required this.card});
+      required this.card,
+      this.verification});
 
   Widget stat(String number, String label, Color colour) => Expanded(
         child: Card(
@@ -82,14 +84,7 @@ class LandlordHome extends StatelessWidget {
                 ),
               ),
             for (final l in mine) card(l),
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.verified_user, color: brandBlue, size: 36),
-                title: Text('Get the "Verified landlord" badge'),
-                subtitle: SelectableText(
-                    'We meet you and see the property first. Ask for a check: oswardmalama653@gmail.com'),
-              ),
-            ),
+            if (verification != null) verification!,
           ]),
         ),
       ]),

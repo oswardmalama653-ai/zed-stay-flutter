@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'home.dart';
 import 'main.dart';
+import 'pay.dart';
 import 'widgets.dart';
 
 FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -203,6 +204,7 @@ const _what = {
   'business': 'Hotel or lodge fee',
   'featured': 'Featured',
   'visit': 'Visit for me',
+  'verify': 'Landlord verification',
 };
 
 String receiptText(Map<String, dynamic> p) {
@@ -254,7 +256,7 @@ class PaymentsScreen extends StatelessWidget {
       );
 }
 
-/// Owner only: give or take back the "Verified landlord" badge after meeting them.
+/// Owner only: give or take back the badge after checking their proof.
 class VerifyLandlords extends StatefulWidget {
   const VerifyLandlords({super.key});
   @override
@@ -264,6 +266,7 @@ class VerifyLandlords extends StatefulWidget {
 class _VerifyState extends State<VerifyLandlords> {
   final people = <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
   final done = <String>{};
+  final paid = <String>{};
   bool loading = true;
 
   @override
@@ -279,6 +282,10 @@ class _VerifyState extends State<VerifyLandlords> {
       for (final l in all.docs) {
         (people['${l.data()['owner']}'] ??= []).add(l);
       }
+      final fees = await _db.collection('payments').where('kind', isEqualTo: 'verify').get();
+      paid
+        ..clear()
+        ..addAll([for (final p in fees.docs) if (p.data()['status'] == 'approved') '${p.data()['owner']}']);
       done.clear();
       verifiedCache.clear();
       for (final id in people.keys) {
@@ -300,15 +307,24 @@ class _VerifyState extends State<VerifyLandlords> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Verify landlords')),
         body: ListView(padding: const EdgeInsets.all(12), children: [
-          const Text('Verify only after you have met the person and seen the property. '
-              'The badge is never sold. Verified landlords can also see room requests.'),
+          const Text('First check the K$verifyFee under "Approve payments". Then tap the name to get their '
+              'WhatsApp number and send them a new code. Check:\n'
+              '- The code is in the gate photo and the room photo, and the photos match the listing.\n'
+              '- The name on the bill or ownership paper matches the account and the payment. '
+              'If it is a relative, call that person.\n'
+              '- The location pin matches the map.\n'
+              'Delete their photos after checking. The fee pays for the check, never for a pass mark. '
+              'If anything does not match, do not verify and return the money.'),
           gap,
           if (loading) const LinearProgressIndicator(),
           if (!loading && people.isEmpty) const Text('No listings yet.'),
-          for (final e in people.entries)
+          for (final e in people.entries.toList()
+              ..sort((a, b) => (paid.contains(b.key) && !done.contains(b.key) ? 1 : 0) -
+                  (paid.contains(a.key) && !done.contains(a.key) ? 1 : 0)))
             Card(
               child: ListTile(
-                title: Text('${e.value.first.data()['owner_name']}'),
+                title: Text('${e.value.first.data()['owner_name']}'
+                    '${done.contains(e.key) ? '' : paid.contains(e.key) ? ' · PAID, send code' : ' · not paid'}'),
                 subtitle: Text([for (final l in e.value) '${l.data()['name']}, ${l.data()['town']}'].join('\n')),
                 trailing: TextButton(
                     onPressed: () => toggle(e.key), child: Text(done.contains(e.key) ? 'Remove' : 'Verify')),
@@ -320,4 +336,38 @@ class _VerifyState extends State<VerifyLandlords> {
             ),
         ]),
       );
+}
+
+/// On the landlord's screen: pay for the check, or see that it is done.
+class VerifyCard extends StatelessWidget {
+  final Me me;
+  final bool hasListing;
+  const VerifyCard({super.key, required this.me, required this.hasListing});
+
+  Widget card(BuildContext context, bool done) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.verified_user, color: Colors.blue, size: 36),
+              title: Text(done ? 'You are verified' : 'Get verified'),
+              subtitle: Text(done
+                  ? 'Students see the badge on your properties.'
+                  : hasListing
+                      ? 'K$verifyFee, once. No visit, no video call.'
+                      : 'Add your property first. Then you can ask to be verified.'),
+            ),
+            if (!done && hasListing)
+              FilledButton(
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => PayScreen(me: me, kinds: const ['verify']))),
+                  child: const Text('Start verification')),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+      future: isVerified('${me['id']}'), builder: (c, s) => card(c, s.data == true));
 }

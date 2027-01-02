@@ -13,6 +13,7 @@ const _parts = [
     'Who can see it',
     'Signed-in users can see approved listings. Landlord numbers are shown after a free unlock or with a Pass. Room requests are '
         'shown only to landlords that ZED STAY has verified.'
+        ' For landlord verification you send photos and a location pin on WhatsApp. We delete the photos after checking.'
   ),
   (
     'Where it is kept',
