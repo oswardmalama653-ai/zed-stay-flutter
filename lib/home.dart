@@ -18,6 +18,7 @@ import 'pay.dart';
 import 'privacy.dart';
 import 'requests.dart';
 import 'search.dart';
+import 'trust.dart';
 import 'widgets.dart';
 
 typedef Me = Map<String, dynamic>;
@@ -107,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await user.reauthenticateWithCredential(
           EmailAuthProvider.credential(email: user.email!, password: pw));
       final db = FirebaseFirestore.instance;
-      for (final n in ['contacts', 'listings', 'requests', 'visits']) {
+      for (final n in ['contacts', 'listings', 'requests', 'visits', 'reviews', 'seen', 'opened']) {
         final s = await db.collection(n).where('owner', isEqualTo: user.uid).get();
         for (final d in s.docs) {
           if (n == 'listings') {
@@ -184,7 +185,11 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(title: const Text('ZED STAY'), actions: [
         PopupMenuButton<String>(
           onSelected: (v) {
-            if (v == 'approve') {
+            if (v == 'receipts') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => PaymentsScreen(me: widget.me)));
+            } else if (v == 'verify') {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const VerifyLandlords()));
+            } else if (v == 'approve') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const ApproveScreen()));
             } else if (v == 'money') {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const MoneyScreen()));
@@ -209,8 +214,10 @@ class _HomeScreenState extends State<HomeScreen> {
             PopupMenuItem(enabled: false, child: Text('${widget.me['name']}')),
             const PopupMenuItem(value: 'privacy', child: Text('Privacy and safety')),
             if (admin) const PopupMenuItem(value: 'approve', child: Text('Approve payments (owner)')),
+            if (admin) const PopupMenuItem(value: 'verify', child: Text('Verify landlords (owner)')),
             if (admin) const PopupMenuItem(value: 'money', child: Text('Money settings (owner)')),
             const PopupMenuItem(value: 'pay', child: Text('Prices and payment')),
+            const PopupMenuItem(value: 'receipts', child: Text('My payments and receipts')),
             const PopupMenuItem(value: 'credits', child: Text('Photo credits')),
             const PopupMenuItem(value: 'out', child: Text('Sign out')),
             const PopupMenuItem(value: 'delete', child: Text('Delete my account')),

@@ -82,6 +82,14 @@ class LandlordHome extends StatelessWidget {
                 ),
               ),
             for (final l in mine) card(l),
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.verified_user, color: brandBlue, size: 36),
+                title: Text('Get the "Verified landlord" badge'),
+                subtitle: SelectableText(
+                    'We meet you and see the property first. Ask for a check: oswardmalama653@gmail.com'),
+              ),
+            ),
           ]),
         ),
       ]),
