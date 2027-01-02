@@ -9,6 +9,7 @@ import 'data.dart';
 import 'home.dart';
 import 'main.dart';
 import 'photos.dart';
+import 'trust.dart';
 import 'visit.dart';
 import 'widgets.dart';
 
@@ -58,6 +59,7 @@ class ListingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = listing;
+    if (!own) recordOnce('seen', l, me);
     final cn = countries.containsKey(l['country']) ? l['country'] as String : 'Zambia';
     final pics = photos();
     final text = Theme.of(context).textTheme;
@@ -95,6 +97,7 @@ class ListingCard extends StatelessWidget {
                       avatar: Icon(Icons.verified, color: Colors.green, size: 18),
                       label: Text('Checked by ZED STAY')),
               ]),
+            if (l['owner'] != null) VerifiedBadge(owner: '${l['owner']}'),
             Text('${l['name']}', style: text.titleLarge),
             Text('${money(l['price'] as num, cn)} / ${l['per']}', style: text.titleMedium),
             Text([l['kind'], l['area'], l['town']].where((x) => x != null && x != '').join(' · ')),
@@ -108,6 +111,7 @@ class ListingCard extends StatelessWidget {
               ])
                 Chip(label: Text(x), visualDensity: VisualDensity.compact),
             ]),
+            if (own) StatsLine(listing: l),
             Wrap(spacing: 8, children: [
               if (!own) ContactBar(listing: l, me: me),
               OutlinedButton(
@@ -127,6 +131,11 @@ class ListingCard extends StatelessWidget {
                     label: Text(own ? 'Add photos' : 'All photos'),
                     onPressed: () => Navigator.push(
                         context, MaterialPageRoute(builder: (_) => PhotosScreen(listing: l, own: own)))),
+              OutlinedButton.icon(
+                  icon: const Icon(Icons.rate_review, size: 18),
+                  label: const Text('Reviews'),
+                  onPressed: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => ReviewsScreen(listing: l, me: me)))),
               OutlinedButton.icon(
                   icon: const Icon(Icons.share, size: 18),
                   label: const Text('Share'),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'home.dart';
 import 'main.dart';
 import 'pay.dart';
+import 'trust.dart';
 import 'widgets.dart';
 
 /// Shows a landlord's number after a free unlock or with a Pass.
@@ -64,6 +65,7 @@ class _ContactBarState extends State<ContactBar> {
         });
         found = await read(id);
       }
+      if (found != null) await recordOnce('opened', widget.listing, widget.me);
       if (mounted) setState(() => contact = found);
     });
     if (mounted) setState(() => busy = false);
