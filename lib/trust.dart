@@ -338,7 +338,7 @@ class _VerifyState extends State<VerifyLandlords> {
       );
 }
 
-/// On the landlord's screen: pay for the video-call check, or see that it is done.
+/// On the landlord's screen: pay for the check, or see that it is done.
 class VerifyCard extends StatelessWidget {
   final Me me;
   final bool hasListing;
