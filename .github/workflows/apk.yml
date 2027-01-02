@@ -50,12 +50,18 @@ jobs:
       - name: Build
         run: |
           out=build/app/outputs/flutter-apk
-          flutter build apk --release --build-number=${{ github.run_number }}
+          # All three files carry the same version number (2000 + run), so any of them
+          # installs over any other. Splitting by phone type adds 1000 (arm32) or 2000 (arm64).
+          n=${{ github.run_number }}
+          flutter build apk --release --build-number=$((2000 + n))
           cp $out/app-release.apk zed-stay.apk
           # Smaller files for one phone type each: quicker and safer to download
-          flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+          flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=$n
           cp $out/app-arm64-v8a-release.apk zed-stay-arm64.apk
+          flutter build apk --release --split-per-abi --target-platform android-arm --build-number=$((1000 + n))
           cp $out/app-armeabi-v7a-release.apk zed-stay-arm32.apk
+          aapt=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/aapt
+          for f in zed-stay*.apk; do $aapt dump badging "$f" | grep -q "versionCode='$((2000 + n))'" || { echo "wrong version number in $f"; exit 1; }; done
           for f in zed-stay*.apk; do $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify "$f"; done
       - uses: actions/upload-artifact@v4
         with:
